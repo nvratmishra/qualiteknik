@@ -63,7 +63,7 @@ export function PotholeFeature() {
             Read the full case study
           </Link>
           <span className="tabular ml-auto text-sm text-ink-faint">
-            93% classification accuracy
+            Method: 93% in published trials
           </span>
         </div>
       </div>

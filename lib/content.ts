@@ -151,7 +151,7 @@ export const WORK = [
     body: "A road network of roughly 589,000 km was monitored by manual photo-and-GPS reports: weeks to action, inconsistent data, and no way to separate genuine defects from ordinary vibration. We built a crowdsensing pipeline that reads smartphone accelerometer, GPS and camera data as vehicles drive, classifies the road surface it is travelling on, and distinguishes potholes from speed bumps and driver handling — the false-positive problem that makes accelerometer-based detection unreliable in the field. Smartphone imagery serves as the source of truth, so the models are retrained against evidence rather than assumption.",
     focus: "Deep learning (CNN, LSTM, reservoir computing), crowdsensing, computer vision",
     engagement: "Proof of concept and MVP — an installable PWA, live on this site",
-    outcome: "93% accuracy on pothole and surface classification, with an imagery-backed retraining loop",
+    outcome: "A working field app with labelling and training on the phone. The published method it follows scored 93% on bump-event type and 85% on surface type.",
     live: { label: "Try the pothole detector", href: "/work/pothole-detector" },
     credit:
       "Modelling approach follows published research on deep learning for road surface monitoring — Varona, Monteserin & Teyseyre, Personal and Ubiquitous Computing (2020).",
@@ -197,30 +197,38 @@ export const PROJECT_STAGES = [
 export const POTHOLE_APP = {
   eyebrow: "Field App · PWA",
   title: "The pothole detector, in your browser.",
-  lede: "The data-capture app from our road-monitoring work. Mount a phone in a vehicle, press record, and it logs the accelerometer at 50 Hz with GPS, flags every bump, and photographs the road when one happens.",
+  lede: "The field app from our road-monitoring work. Mount a phone in a vehicle and drive: it logs the accelerometer at 50 Hz with GPS, flags each bump, photographs the defect before the wheel reaches it, and learns from the events you label.",
   appHref: "/pothole",
   openLabel: "Open the app",
   installNote: "Works offline once opened. Install it to your home screen and it runs like a native app.",
   does: [
     {
       label: "Records",
-      note: "Raw and differenced X, Y and Z acceleration every 20 ms, tagged with high-accuracy GPS.",
+      note: "Acceleration resampled to the 20 ms grid the method was built on, with GPS position, speed, heading and accuracy.",
+    },
+    {
+      label: "Corrects",
+      note: "Measures gravity and rotates the readings, so the phone can sit at any angle in its holder.",
     },
     {
       label: "Flags",
-      note: "Stability events — the sudden jolts a pothole, speed bump or gutter produces — as they happen.",
+      note: "One stability event per bump, with a threshold that rises on rough surfaces. Phone handling and stops are set aside.",
     },
     {
       label: "Captures",
-      note: "A rear-camera photo at each event, saved with its sensor trace and location for labelling.",
+      note: "Keeps a few seconds of camera frames and saves the one from about 10 m before impact, when the defect was still in view.",
     },
     {
-      label: "Stays local",
-      note: "Everything is kept in your browser's own storage. Nothing is uploaded.",
+      label: "Learns",
+      note: "Label events as pothole, speed hump, gutter and so on, then train the published CNN on the phone and see its held-out accuracy.",
+    },
+    {
+      label: "Confirms",
+      note: "Merges detections of the same spot across drives and exports candidates as GeoJSON or CSV for GIS.",
     },
   ],
   honesty:
-    "This is the capture side of the pipeline, not the classifier. The 93% figure on the case study comes from models evaluated offline on labelled data; this app collects the signal and imagery those models are trained and checked against, and does not label your photos itself.",
+    "The 93% on the case study is the published result of the method this app follows (Varona et al., 2020), measured on their data, not ours. The app trains that model on events you label and reports its own held-out accuracy, which only becomes meaningful once there are real labelled drives behind it.",
   install: [
     {
       platform: "Android · Chrome",
@@ -236,5 +244,5 @@ export const POTHOLE_APP = {
     },
   ],
   permissions:
-    "On first record the app asks for motion sensors, location and the camera. Each can be refused; recording works without the camera.",
+    "Recording asks for motion and location access. The camera is optional and only asked for when you turn it on. Everything stays on the phone until you export it.",
 } as const;

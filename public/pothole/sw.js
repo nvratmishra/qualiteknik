@@ -2,13 +2,26 @@
 // Pothole Detector service worker. Scope: /pothole (the host serves the app at
 // /pothole without a trailing slash, so the scope must cover it; the host sends
 // Service-Worker-Allowed: /pothole to permit that).
+//
+// Install: cache the page and every build asset it references, so the app
+// works offline from the first visit (the main bundle loads before a new
+// worker takes control, so runtime caching alone would miss it).
 // Pages: network first, cached copy when offline. Built assets: cache first
 // (their file names are content-hashed, so a cached copy is never stale).
-const CACHE = 'pothole-v3';
+const CACHE = 'pothole-v4';
 const SHELL = ['/pothole', '/pothole/manifest.webmanifest', '/pothole/icon-192.png', '/pothole/icon-512.png'];
 
+async function precache() {
+  const c = await caches.open(CACHE);
+  await c.addAll(SHELL);
+  const page = await c.match('/pothole');
+  const html = page ? await page.text() : '';
+  const assets = [...new Set([...html.matchAll(/\/pothole\/assets\/[\w.-]+/g)].map((m) => m[0]))];
+  await c.addAll(assets);
+}
+
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  event.waitUntil(precache().then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (event) => {
