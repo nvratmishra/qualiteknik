@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { ClosingCta, PageHead } from "@/components/Bits";
 import { PaperFigures } from "@/components/PaperFigures";
 import { RoadSensing } from "@/components/RoadSensing";
@@ -50,6 +51,15 @@ export default function WorkPage() {
                       <p className="mt-5 max-w-2xl border-l border-rule pl-4 text-xs leading-relaxed text-ink-faint">
                         {w.credit}
                       </p>
+                    )}
+
+                    {"live" in w && w.live && (
+                      <Link
+                        href={w.live.href}
+                        className="measure-link mt-5 inline-block text-sm text-signal"
+                      >
+                        {w.live.label} →
+                      </Link>
                     )}
 
                     <dl className="mt-8 grid gap-px border border-rule bg-rule sm:grid-cols-3">

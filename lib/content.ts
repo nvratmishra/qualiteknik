@@ -150,9 +150,9 @@ export const WORK = [
     title: "Crowdsensed road surface monitoring at state scale",
     body: "A road network of roughly 589,000 km was monitored by manual photo-and-GPS reports: weeks to action, inconsistent data, and no way to separate genuine defects from ordinary vibration. We built a crowdsensing pipeline that reads smartphone accelerometer, GPS and camera data as vehicles drive, classifies the road surface it is travelling on, and distinguishes potholes from speed bumps and driver handling — the false-positive problem that makes accelerometer-based detection unreliable in the field. Smartphone imagery serves as the source of truth, so the models are retrained against evidence rather than assumption.",
     focus: "Deep learning (CNN, LSTM, reservoir computing), crowdsensing, computer vision",
-    engagement: "Proof of concept and MVP — a PWA, live at machinelearnspothole.site",
+    engagement: "Proof of concept and MVP — an installable PWA, live on this site",
     outcome: "93% accuracy on pothole and surface classification, with an imagery-backed retraining loop",
-    live: { label: "machinelearnspothole.site", href: "https://machinelearnspothole.site" },
+    live: { label: "Try the pothole detector", href: "/work/pothole-detector" },
     credit:
       "Modelling approach follows published research on deep learning for road surface monitoring — Varona, Monteserin & Teyseyre, Personal and Ubiquitous Computing (2020).",
   },
@@ -188,3 +188,53 @@ export const PROJECT_STAGES = [
   "In production, need to improve reliability",
   "Other",
 ];
+
+/**
+ * The field app behind the road-monitoring case study, hosted on this site at
+ * /pothole as an installable PWA. The page at /work/pothole-detector
+ * introduces it, previews it, and says plainly what it does and does not do.
+ */
+export const POTHOLE_APP = {
+  eyebrow: "Field App · PWA",
+  title: "The pothole detector, in your browser.",
+  lede: "The data-capture app from our road-monitoring work. Mount a phone in a vehicle, press record, and it logs the accelerometer at 50 Hz with GPS, flags every bump, and photographs the road when one happens.",
+  appHref: "/pothole",
+  openLabel: "Open the app",
+  installNote: "Works offline once opened. Install it to your home screen and it runs like a native app.",
+  does: [
+    {
+      label: "Records",
+      note: "Raw and differenced X, Y and Z acceleration every 20 ms, tagged with high-accuracy GPS.",
+    },
+    {
+      label: "Flags",
+      note: "Stability events — the sudden jolts a pothole, speed bump or gutter produces — as they happen.",
+    },
+    {
+      label: "Captures",
+      note: "A rear-camera photo at each event, saved with its sensor trace and location for labelling.",
+    },
+    {
+      label: "Stays local",
+      note: "Everything is kept in your browser's own storage. Nothing is uploaded.",
+    },
+  ],
+  honesty:
+    "This is the capture side of the pipeline, not the classifier. The 93% figure on the case study comes from models evaluated offline on labelled data; this app collects the signal and imagery those models are trained and checked against, and does not label your photos itself.",
+  install: [
+    {
+      platform: "Android · Chrome",
+      steps: "Open the app, then tap Install when Chrome offers it — or use the ⋮ menu and choose Install app.",
+    },
+    {
+      platform: "iPhone · Safari",
+      steps: "Open the app, tap Share, then Add to Home Screen. Allow Motion & Orientation access when asked.",
+    },
+    {
+      platform: "Desktop",
+      steps: "The preview runs here, but the sensors that matter are on a phone. Open this page on one to record.",
+    },
+  ],
+  permissions:
+    "On first record the app asks for motion sensors, location and the camera. Each can be refused; recording works without the camera.",
+} as const;

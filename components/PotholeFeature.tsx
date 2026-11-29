@@ -56,14 +56,9 @@ export function PotholeFeature() {
         </div>
 
         <div className="mt-10 flex flex-wrap items-center gap-x-8 gap-y-4 border-t border-rule pt-7">
-          <a
-            href="https://machinelearnspothole.site"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="measure-link text-sm text-signal"
-          >
-            machinelearnspothole.site ↗
-          </a>
+          <Link href="/work/pothole-detector" className="measure-link text-sm text-signal">
+            Try the pothole detector →
+          </Link>
           <Link href="/work" className="measure-link text-sm text-ink-soft hover:text-ink">
             Read the full case study
           </Link>
