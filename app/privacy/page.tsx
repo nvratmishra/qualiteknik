@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Eyebrow, PageHead } from "@/components/Bits";
+import { FIRM } from "@/lib/content";
 
 export const metadata: Metadata = {
   title: "Reflow - Privacy Policy",
@@ -34,7 +35,7 @@ export default function ReflowPrivacyPage() {
 
       <section className="border-b border-rule">
         <div className="mx-auto max-w-6xl px-6 py-20 sm:py-24">
-          <Eyebrow>Last updated 27 September 2026</Eyebrow>
+          <Eyebrow>Last updated 29 November 2026</Eyebrow>
 
           <div className="mt-12 grid max-w-3xl gap-10">
             <Clause heading="What the app collects">
@@ -92,10 +93,10 @@ export default function ReflowPrivacyPage() {
               <p>
                 Questions about this policy:{" "}
                 <a
-                  href="mailto:anuvrat.mishra@qualiteknik.online"
+                  href={`mailto:${FIRM.email}`}
                   className="text-ink underline decoration-rule underline-offset-4 transition-colors hover:text-signal"
                 >
-                  anuvrat.mishra@qualiteknik.online
+                  {FIRM.email}
                 </a>
               </p>
               <p className="text-sm">

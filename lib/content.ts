@@ -14,7 +14,7 @@ export const FIRM = {
   reach: "We work with teams across North America and India, in person and remote.",
   replyTime: "We typically respond within two business days.",
   /** Where the contact form and every published link deliver. */
-  email: "anuvrat.mishra@qualiteknik.online",
+  email: "anuvrat.mishra@qualiteknik.site",
   phone: "+1 236 877 1754",
 } as const;
 

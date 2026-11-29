@@ -21,7 +21,7 @@ export function ConsoleEgg() {
 
     // eslint-disable-next-line no-console
     console.log(
-      `%cTHEN%c\n%c“There are things known and unknown, and in between are the Doors.”%c\n  — Jim Morrison\n\n%cNOW%c\n%c“There are things known and unknown, and in between is a sufficiently dense neural network.”%c\n  — the universal approximation theorem, roughly\n\n%cWe measure the in-between.  ·  qualiteknik.online`,
+      `%cTHEN%c\n%c“There are things known and unknown, and in between are the Doors.”%c\n  — Jim Morrison\n\n%cNOW%c\n%c“There are things known and unknown, and in between is a sufficiently dense neural network.”%c\n  — the universal approximation theorem, roughly\n\n%cWe measure the in-between.  ·  qualiteknik.site`,
       dim,
       "",
       quote,
