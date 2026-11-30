@@ -1,14 +1,14 @@
 {
   "id": "/pothole",
-  "name": "Pothole Detector — Qualiteknik",
+  "name": "Pothole Detector \u2014 Qualiteknik",
   "short_name": "Pothole",
   "description": "Real-time road surface and pothole detection from your phone's accelerometer, GPS and camera.",
   "start_url": "/pothole",
   "scope": "/pothole",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#1e293b",
-  "theme_color": "#1e293b",
+  "background_color": "#f3f1ec",
+  "theme_color": "#f3f1ec",
   "categories": [
     "utilities",
     "navigation"

@@ -75,7 +75,7 @@ export default function PotholeDetectorPage() {
                 <iframe
                   src={A.appHref}
                   title="Pothole detector app preview"
-                  className="block h-[640px] w-full bg-[#1e293b]"
+                  className="block h-[640px] w-full bg-paper"
                   allow="accelerometer; gyroscope; magnetometer; geolocation; camera"
                   loading="lazy"
                 />

@@ -8,7 +8,12 @@
 // worker takes control, so runtime caching alone would miss it).
 // Pages: network first, cached copy when offline. Built assets: cache first
 // (their file names are content-hashed, so a cached copy is never stale).
-const CACHE = 'pothole-v5';
+const CACHE = 'pothole-v6';
+// The camera model and its WebAssembly runtime are ~27 MB together, so they
+// live in their own cache that survives app updates instead of being fetched
+// again every time the interface changes. Bump MODELS when the model changes.
+const MODELS = 'pothole-models-v1';
+const heavy = (path) => path.startsWith('/pothole/models/') || path.endsWith('.wasm');
 const SHELL = ['/pothole', '/pothole/manifest.webmanifest', '/pothole/icon-192.png', '/pothole/icon-512.png'];
 
 async function precache() {
@@ -18,18 +23,39 @@ async function precache() {
   const html = page ? await page.text() : '';
   const assets = [...new Set([...html.matchAll(/\/pothole\/assets\/[\w.-]+/g)].map((m) => m[0]))];
   await c.addAll(assets);
+  // The fonts are named in the stylesheet, not the page: cache them too, so
+  // the app keeps its typefaces offline from the first visit.
+  const fonts = new Set();
+  for (const a of assets.filter((u) => u.endsWith('.css'))) {
+    const res = await c.match(a);
+    const css = res ? await res.text() : '';
+    for (const m of css.matchAll(/\/pothole\/assets\/[\w.-]+\.woff2/g)) fonts.add(m[0]);
+  }
+  if (fonts.size) await c.addAll([...fonts]);
 }
 
 self.addEventListener('install', (event) => {
   event.waitUntil(precache().then(() => self.skipWaiting()));
 });
 
+async function cleanUp() {
+  const keys = await caches.keys();
+  const old = keys.filter((k) => k.startsWith('pothole-') && k !== CACHE && k !== MODELS);
+  // Carry the model files over from older app caches before deleting them.
+  const keep = await caches.open(MODELS);
+  for (const k of old.filter((n) => !n.startsWith('pothole-models-'))) {
+    const c = await caches.open(k);
+    for (const req of await c.keys()) {
+      if (!heavy(new URL(req.url).pathname) || (await keep.match(req))) continue;
+      const res = await c.match(req);
+      if (res) await keep.put(req, res);
+    }
+  }
+  await Promise.all(old.map((k) => caches.delete(k)));
+}
+
 self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('pothole-') && k !== CACHE).map((k) => caches.delete(k))))
-      .then(() => self.clients.claim())
-  );
+  event.waitUntil(cleanUp().catch(() => {}).then(() => self.clients.claim()));
 });
 
 self.addEventListener('fetch', (event) => {
@@ -47,9 +73,10 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  const store = heavy(url.pathname) ? MODELS : CACHE;
   event.respondWith(
     caches.match(req).then((hit) => hit || fetch(req).then((res) => {
-      if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
+      if (res.ok) { const copy = res.clone(); caches.open(store).then((c) => c.put(req, copy)); }
       return res;
     }))
   );
