@@ -8,7 +8,7 @@
 // worker takes control, so runtime caching alone would miss it).
 // Pages: network first, cached copy when offline. Built assets: cache first
 // (their file names are content-hashed, so a cached copy is never stale).
-const CACHE = 'pothole-v4';
+const CACHE = 'pothole-v5';
 const SHELL = ['/pothole', '/pothole/manifest.webmanifest', '/pothole/icon-192.png', '/pothole/icon-512.png'];
 
 async function precache() {

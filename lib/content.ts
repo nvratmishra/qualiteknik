@@ -151,7 +151,7 @@ export const WORK = [
     body: "A road network of roughly 589,000 km was monitored by manual photo-and-GPS reports: weeks to action, inconsistent data, and no way to separate genuine defects from ordinary vibration. We built a crowdsensing pipeline that reads smartphone accelerometer, GPS and camera data as vehicles drive, classifies the road surface it is travelling on, and distinguishes potholes from speed bumps and driver handling — the false-positive problem that makes accelerometer-based detection unreliable in the field. Smartphone imagery serves as the source of truth, so the models are retrained against evidence rather than assumption.",
     focus: "Deep learning (CNN, LSTM, reservoir computing), crowdsensing, computer vision",
     engagement: "Proof of concept and MVP — an installable PWA, live on this site",
-    outcome: "A working field app with labelling and training on the phone. The published method it follows scored 93% on bump-event type and 85% on surface type.",
+    outcome: "A working field app that pairs an on-phone camera detector with vibration sensing, with labelling and training on the phone. The published vibration method it follows scored 93% on bump-event type and 85% on surface type.",
     live: { label: "Try the pothole detector", href: "/work/pothole-detector" },
     credit:
       "Modelling approach follows published research on deep learning for road surface monitoring — Varona, Monteserin & Teyseyre, Personal and Ubiquitous Computing (2020).",
@@ -197,7 +197,7 @@ export const PROJECT_STAGES = [
 export const POTHOLE_APP = {
   eyebrow: "Field App · PWA",
   title: "The pothole detector, in your browser.",
-  lede: "The field app from our road-monitoring work. Mount a phone in a vehicle and drive: it logs the accelerometer at 50 Hz with GPS, flags each bump, photographs the defect before the wheel reaches it, and learns from the events you label.",
+  lede: "The field app from our road-monitoring work. Mount a phone in a vehicle and drive: a detector on the phone spots potholes in the camera view, the accelerometer feels each one the wheels hit, and a pothole caught by both is marked confirmed.",
   appHref: "/pothole",
   openLabel: "Open the app",
   installNote: "Works offline once opened. Install it to your home screen and it runs like a native app.",
@@ -215,8 +215,8 @@ export const POTHOLE_APP = {
       note: "One stability event per bump, with a threshold that rises on rough surfaces. Phone handling and stops are set aside.",
     },
     {
-      label: "Captures",
-      note: "Keeps a few seconds of camera frames and saves the one from about 10 m before impact, when the defect was still in view.",
+      label: "Sees",
+      note: "A YOLOv8n pothole detector runs on the phone, checks the road ahead every 0.4 s and saves each sighting with its photo, position and a rough width. It catches potholes between the wheel tracks that the sensor never feels.",
     },
     {
       label: "Learns",
@@ -224,11 +224,11 @@ export const POTHOLE_APP = {
     },
     {
       label: "Confirms",
-      note: "Merges detections of the same spot across drives and exports candidates as GeoJSON or CSV for GIS.",
+      note: "Merges detections of the same spot across drives. A pothole seen by the camera and felt by the sensor, or found on two drives, is confirmed. Exports GeoJSON or CSV for GIS.",
     },
   ],
   honesty:
-    "The 93% on the case study is the published result of the method this app follows (Varona et al., 2020), measured on their data, not ours. The app trains that model on events you label and reports its own held-out accuracy, which only becomes meaningful once there are real labelled drives behind it.",
+    "The 93% on the case study is the published result of the vibration method this app follows (Varona et al., 2020), measured on their data, not ours. The camera detector was trained on a public set of pothole photos and is scored on photos it never saw; those are mostly close, clear shots, so its accuracy from a moving vehicle needs real drives to measure. Width is a rough single-camera estimate; depth needs a depth camera or LiDAR.",
   install: [
     {
       platform: "Android · Chrome",
@@ -244,5 +244,5 @@ export const POTHOLE_APP = {
     },
   ],
   permissions:
-    "Recording asks for motion and location access. The camera is optional and only asked for when you turn it on. Everything stays on the phone until you export it.",
+    "Recording asks for motion and location access. The camera is optional and only asked for when you turn it on; the pothole detector downloads once (about 25 MB) and then works offline. Everything stays on the phone until you export it.",
 } as const;
