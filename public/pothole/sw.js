@@ -8,7 +8,7 @@
 // worker takes control, so runtime caching alone would miss it).
 // Pages: network first, cached copy when offline. Built assets: cache first
 // (their file names are content-hashed, so a cached copy is never stale).
-const CACHE = 'pothole-v12';
+const CACHE = 'pothole-v13';
 // The camera model and its WebAssembly runtime are ~27 MB together, so they
 // live in their own cache that survives app updates instead of being fetched
 // again every time the interface changes. Bump MODELS when the model changes.
