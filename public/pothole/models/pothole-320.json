@@ -1,0 +1,8 @@
+{
+  "model": "pothole-320",
+  "input": 320,
+  "classes": ["pothole"],
+  "precision": 0.75,
+  "recall": 0.661,
+  "map50": 0.739
+}
