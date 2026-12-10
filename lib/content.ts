@@ -137,10 +137,10 @@ export const PRINCIPLES = [
 ];
 
 export const NDA_NOTE =
-  "Client names and locations are withheld. These are real delivered engagements, and the technical detail is accurate — we're happy to walk through any of them in depth, and to arrange references.";
+  "Client names and locations are withheld. These are real projects, delivered engagements and one submitted proposal, and the technical detail is accurate — we're happy to walk through any of them in depth, and to arrange references.";
 
 /**
- * Real engagements. Clients are never named, and nothing here is padded:
+ * Real engagements, plus one submitted proposal marked as such. Clients are never named, and nothing here is padded:
  * figures are the ones we can actually stand behind, and where a method comes
  * from published research it is credited rather than implied to be ours.
  */
@@ -158,11 +158,11 @@ export const WORK = [
   },
   {
     sector: "Government & Civic Services",
-    title: "Civic infrastructure complaint and repair platform",
-    body: "A development authority tracked road repairs, footpaths, parking and waste hotspots through disconnected manual processes, with no shared view of what had been reported or resolved. We ran the feasibility study and wrote the SRS, then built a web and mobile platform with separate agency and administration dashboards: the full complaint lifecycle from report to resolution, categorisation by type and by responsible agency, configurable zones and sectors, and an audit log on every transaction so accountability survives a dispute.",
-    focus: "Systems analysis, full-stack platform, real-time reporting",
-    engagement: "Feasibility study, SRS, and build",
-    outcome: "Real-time complaint dashboards with agency-level accountability and a complete audit trail",
+    title: "Civic infrastructure complaint and repair platform (proposal)",
+    body: "A development authority wanted one system to track road repairs, footpaths, parking and waste hotspots, which it was handling through disconnected manual processes. We developed and submitted a proposal for this project, covering the feasibility study, the SRS and the build: a web and mobile platform with separate agency and administration dashboards, the full complaint lifecycle from report to resolution, categorisation by type and by responsible agency, configurable zones and sectors, an audit log on every transaction, and AI pothole detection.",
+    focus: "Systems analysis, full-stack platform design, AI road monitoring",
+    engagement: "Proposal in response to the authority's RFP: feasibility study, SRS and build",
+    outcome: "Proposal developed and submitted",
   },
   {
     sector: "Legal Technology",
