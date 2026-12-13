@@ -38,7 +38,7 @@ export default function PotholePrivacyPage() {
 
       <section className="border-b border-rule">
         <div className="mx-auto max-w-6xl px-6 py-20 sm:py-24">
-          <Eyebrow>Last updated 11 December 2026</Eyebrow>
+          <Eyebrow>Last updated 13 December 2026</Eyebrow>
 
           <div className="mt-12 grid max-w-3xl gap-10">
             <Clause heading="Who this covers">
@@ -97,7 +97,7 @@ export default function PotholePrivacyPage() {
                   in an area about 2 km across around your recorded events. It sends the edges
                   of that area, never the events themselves. The request goes to
                   overpass-api.de (run by FOSSGIS e.V., Germany); if that server is busy, it
-                  goes to a mirror at maps.mail.ru (run by VK, Russia).
+                  goes to one of its two sister servers, also run by FOSSGIS in Germany.
                 </li>
               </ul>
               <p>
