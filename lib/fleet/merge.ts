@@ -130,52 +130,37 @@ export async function mergeUpload(deviceId: string, uploadId: number, zip: Uint8
 }
 
 /**
- * Everything merged, as app backups in parts of about maxBytes each, written
- * to storage under exports/. Returns their storage paths.
- * withTraces adds the raw drive traces (large; not needed to review).
+ * Everything merged, for a reviewer: the records of every drive and event as
+ * one app backup (backup/backup.json in a small ZIP, written to storage), and
+ * a signed link for each photo, which the reviewer's browser fetches straight
+ * from storage. Photos and traces never pass through this function, so it
+ * stays quick however large the fleet grows.
  */
-export async function exportFleet({ withTraces = false, maxBytes = 35_000_000 } = {}) {
+export async function exportFleet() {
   const sql = db();
   const st = store();
-  const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+Z$/, "Z");
-  const drives = await sql`select drive_key, device_id, drive_id, record, trace_path from fleet_drives order by started_at nulls last, drive_key`;
-  const paths: string[] = [];
+  const stamp = new Date().toISOString().replace(/[^0-9TZ]/g, "");
+  const drives = await sql`select drive_key, device_id, drive_id, record from fleet_drives order by started_at nulls last, drive_key`;
+  const events = await sql`select drive_key, event_id, local_id, local_linked_id, label, labelled_at, record, photo_path from fleet_events order by t`;
+  const byDrive = new Map<string, typeof events>();
+  for (const e of events) {
+    const k = e.drive_key as string;
+    if (!byDrive.has(k)) byDrive.set(k, [] as unknown as typeof events);
+    (byDrive.get(k) as unknown as unknown[]).push(e);
+  }
   let nextId = 1;
-  let part: { tracks: Backup["tracks"]; events: Backup["events"]; photos: Record<string, Rec>; files: Record<string, Uint8Array>; bytes: number } | null = null;
-  const totals = { drives: 0, events: 0, photos: 0, labels: 0, phones: new Set<string>() };
-
-  const flush = async () => {
-    if (!part || !part.tracks.length) return;
-    const body: Backup = { format: "qualiteknik-pothole-backup", version: 1, tracks: part.tracks, events: part.events, photos: part.photos };
-    const files: Record<string, Uint8Array | [Uint8Array, { level: 0 | 6 }]> = { "backup/backup.json": [strToU8(JSON.stringify(body)), { level: 6 }] };
-    for (const [k, v] of Object.entries(part.files)) files[k] = k.endsWith(".jpg") ? [v, { level: 0 }] : [v, { level: 6 }];
-    files["README.txt"] = strToU8(
-      "Qualiteknik Pothole Detector - fleet data (merged from every phone).\r\n" +
-        "Open the app at qualiteknik.site/pothole?fleet and use Data > Import to load it.\r\n" +
-        "Ids end with the phone's code, e.g. EVT-20261212T031734Z-5-P7K2QX.\r\n",
-    );
-    const zip = zipSync(files);
-    const path = `exports/fleet-${stamp}-part${paths.length + 1}.zip`;
-    await st.put(path, zip, "application/zip");
-    paths.push(path);
-    part = null;
-  };
-
+  const tracks: Backup["tracks"] = [];
+  const out: Backup["events"] = [];
+  const photos: Record<string, Rec> = {};
+  const photoPaths: { event: string; path: string }[] = [];
+  const phones = new Set<string>();
+  let labels = 0;
   for (const d of drives) {
-    if (!part) part = { tracks: [], events: [], photos: {}, files: {}, bytes: 0 };
     const trackId = nextId++;
     const driveIdOut = `${d.drive_id}-${d.device_id}`;
-    part.tracks.push({ drive_id: driveIdOut, record: { ...(d.record as Rec), id: trackId, extId: driveIdOut } });
-    totals.drives += 1;
-    totals.phones.add(d.device_id);
-    if (withTraces && d.trace_path) {
-      try {
-        const bin = await st.get(d.trace_path);
-        part.files[`backup/drives/${driveIdOut}.bin`] = bin;
-        part.bytes += bin.length / 2;
-      } catch { /* trace missing: skip */ }
-    }
-    const evs = await sql`select event_id, local_id, local_linked_id, label, labelled_at, record, photo_path from fleet_events where drive_key = ${d.drive_key} order by t`;
+    tracks.push({ drive_id: driveIdOut, record: { ...(d.record as Rec), id: trackId, extId: driveIdOut } });
+    phones.add(d.device_id);
+    const evs = byDrive.get(d.drive_key) ?? [];
     const idOf = new Map<number, number>();
     for (const e of evs) idOf.set(Number(e.local_id), nextId++);
     for (const e of evs) {
@@ -188,22 +173,26 @@ export async function exportFleet({ withTraces = false, maxBytes = 35_000_000 } 
       rec.label = e.label ?? null;
       rec.labelledAt = e.labelled_at ? new Date(e.labelled_at).getTime() : null;
       rec.fleet = { phone: d.device_id };
-      part.events.push({ event_id: eventIdOut, record: rec });
-      totals.events += 1;
-      if (e.label) totals.labels += 1;
+      if (!e.photo_path) rec.photoId = null;
+      out.push({ event_id: eventIdOut, record: rec });
+      if (e.label) labels += 1;
       if (e.photo_path) {
-        try {
-          const jpg = await st.get(e.photo_path);
-          part.files[`photos/events/${eventIdOut}.jpg`] = jpg;
-          part.photos[eventIdOut] = { eventId: rec.id, t: rec.t, source: "fleet" };
-          part.bytes += jpg.length;
-          totals.photos += 1;
-        } catch { /* photo missing: skip */ }
+        photos[eventIdOut] = { eventId: rec.id, t: rec.t, source: "fleet" };
+        photoPaths.push({ event: eventIdOut, path: e.photo_path });
       }
-      part.bytes += 4000;
     }
-    if (part.bytes >= maxBytes) await flush();
   }
-  await flush();
-  return { paths, totals: { ...totals, phones: totals.phones.size } };
+  const body: Backup = { format: "qualiteknik-pothole-backup", version: 1, tracks, events: out, photos };
+  const zip = zipSync({
+    "backup/backup.json": [strToU8(JSON.stringify(body)), { level: 6 }],
+    "README.txt": strToU8("Qualiteknik Pothole Detector - fleet data (merged from every phone). Photos are fetched separately.\r\n"),
+  });
+  const path = `exports/fleet-${stamp}.zip`;
+  await st.put(path, zip, "application/zip");
+  const urls = await st.signedDownloads(photoPaths.map((p) => p.path), 3600);
+  return {
+    records: await st.signedDownload(path, 3600),
+    photos: photoPaths.map((p, i) => ({ event: p.event, url: urls[i] })).filter((p) => p.url),
+    totals: { phones: phones.size, drives: tracks.length, events: out.length, photos: photoPaths.length, labels },
+  };
 }

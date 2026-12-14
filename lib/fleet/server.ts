@@ -40,6 +40,7 @@ export interface Store {
   get(path: string): Promise<Uint8Array>;
   signedUpload(path: string): Promise<{ url: string; token: string }>;
   signedDownload(path: string, seconds: number): Promise<string>;
+  signedDownloads(paths: string[], seconds: number): Promise<(string | null)[]>;
 }
 
 class SupabaseStore implements Store {
@@ -65,6 +66,17 @@ class SupabaseStore implements Store {
     const { data, error } = await this.b().createSignedUrl(path, seconds);
     if (error || !data) throw new Error(`signed download ${path}: ${error?.message}`);
     return data.signedUrl;
+  }
+  async signedDownloads(paths: string[], seconds: number) {
+    const out: (string | null)[] = [];
+    for (let i = 0; i < paths.length; i += 500) {
+      const chunk = paths.slice(i, i + 500);
+      const { data, error } = await this.b().createSignedUrls(chunk, seconds);
+      if (error || !data) throw new Error(`signed downloads: ${error?.message}`);
+      const byPath = new Map(data.map((d) => [d.path, d.error ? null : d.signedUrl]));
+      for (const p of chunk) out.push(byPath.get(p) ?? null);
+    }
+    return out;
   }
 }
 
