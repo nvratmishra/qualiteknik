@@ -3,6 +3,8 @@
 @source not "./api";
 @source not "../lib/fleet";
 @source not "../supabase";
+/* public/ holds built apps (the pothole PWA, News Lens) with their own styles; their minified code is not class names. */
+@source not "../public";
 
 /*
   Qualiteknik — a metrology aesthetic, not an "AI" one.
