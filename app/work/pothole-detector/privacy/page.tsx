@@ -38,7 +38,7 @@ export default function PotholePrivacyPage() {
 
       <section className="border-b border-rule">
         <div className="mx-auto max-w-6xl px-6 py-20 sm:py-24">
-          <Eyebrow>Last updated 13 December 2026</Eyebrow>
+          <Eyebrow>Last updated 14 December 2026</Eyebrow>
 
           <div className="mt-12 grid max-w-3xl gap-10">
             <Clause heading="Who this covers">
@@ -67,19 +67,32 @@ export default function PotholePrivacyPage() {
 
             <Clause heading="What Qualiteknik receives">
               <p>
-                Nothing. There are no accounts, no analytics, no advertising, no crash reporting
-                and no tracking. The app has no server of ours to send anything to. The Android
-                app also opts out of Android&rsquo;s cloud backup, so your drives are not copied
-                into a Google backup.
+                Nothing, unless your phone is part of a fleet (below). There are no accounts, no
+                analytics, no advertising, no crash reporting and no tracking. The Android app also
+                opts out of Android&rsquo;s cloud backup, so your drives are not copied into a
+                Google backup.
               </p>
             </Clause>
 
             <Clause heading="When data leaves your phone">
               <p>
-                Only when you export it. Export opens Android&rsquo;s share sheet (or your
+                When you export it. Export opens Android&rsquo;s share sheet (or your
                 browser&rsquo;s download on the web), and you choose where the file goes: email,
                 cloud storage, another app. What happens to it there is up to you and that
                 service.
+              </p>
+              <p>
+                When you tap Send to fleet, if you joined a fleet. A fleet is used by an
+                organization running a survey with several phones, such as a pilot with a city.
+                Joining needs a code from that organization and is done once, on purpose; nothing
+                is sent until you tap Send to fleet. Each drive is then sent with its route, the
+                bumps and camera sightings in it (place, time, motion readings, labels), their
+                photos, and the drive&rsquo;s motion trace. It is stored by Qualiteknik with
+                Supabase in Canada (Montr&eacute;al region) and processed on qualiteknik.site
+                in Montr&eacute;al, and is seen only by people the organization gives the
+                reviewer code to. The phone is known by a random code and the name you give it,
+                not by your name or account. Leave the fleet in the app to stop sending; to have
+                what was sent removed, write to anuvrat.mishra@qualiteknik.site.
               </p>
             </Clause>
 
@@ -127,8 +140,8 @@ export default function PotholePrivacyPage() {
                   app does not ask for location in the background at other times.
                 </li>
                 <li>
-                  <strong className="font-medium text-ink">Internet</strong>, for the map and the
-                  OpenStreetMap lookups described above.
+                  <strong className="font-medium text-ink">Internet</strong>, for the map, the
+                  OpenStreetMap lookups and, if you joined a fleet, Send to fleet, as described above.
                 </li>
               </ul>
             </Clause>
