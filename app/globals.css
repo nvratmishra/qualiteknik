@@ -1,4 +1,8 @@
 @import "tailwindcss";
+/* Server code has no styles: keep Tailwind from reading its text as class names. */
+@source not "./api";
+@source not "../lib/fleet";
+@source not "../supabase";
 
 /*
   Qualiteknik — a metrology aesthetic, not an "AI" one.
