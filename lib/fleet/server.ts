@@ -12,8 +12,6 @@
 import postgres from "postgres";
 import { createClient } from "@supabase/supabase-js";
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { dirname, join } from "node:path";
 
 export const BUCKET = "fleet";
 
@@ -70,29 +68,10 @@ class SupabaseStore implements Store {
   }
 }
 
-/** Local folder in place of Supabase Storage, for tests only (FLEET_TEST_STORAGE_DIR). */
-class FolderStore implements Store {
-  constructor(private root: string, private base: string) {}
-  async put(path: string, bytes: Uint8Array) {
-    await mkdir(dirname(join(this.root, path)), { recursive: true });
-    await writeFile(join(this.root, path), bytes);
-  }
-  async get(path: string) {
-    return new Uint8Array(await readFile(join(this.root, path)));
-  }
-  async signedUpload(path: string) {
-    return { url: `${this.base}/api/fleet/test-storage?path=${encodeURIComponent(path)}`, token: "test" };
-  }
-  async signedDownload(path: string) {
-    return `${this.base}/api/fleet/test-storage?path=${encodeURIComponent(path)}`;
-  }
-}
-
 let storeInstance: Store | null = null;
 export function store(): Store {
   if (!storeInstance) {
-    const dir = process.env.FLEET_TEST_STORAGE_DIR;
-    storeInstance = dir ? new FolderStore(dir, process.env.FLEET_TEST_BASE_URL ?? "") : new SupabaseStore();
+    storeInstance = new SupabaseStore();
   }
   return storeInstance;
 }
@@ -151,7 +130,7 @@ export async function deviceFrom(req: Request): Promise<string> {
 // Nothing here uses cookies: every call carries its own code or token.
 export const CORS = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "GET, POST, PUT, OPTIONS",
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
   "Access-Control-Allow-Headers": "Authorization, Content-Type",
   "Access-Control-Max-Age": "86400",
 };
