@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="LauncherTheme" parent="android:Theme.Translucent.NoTitleBar">
+        <item name="android:windowBackground">@color/mint</item>
+        <item name="android:statusBarColor">@color/mint</item>
+    </style>
+</resources>

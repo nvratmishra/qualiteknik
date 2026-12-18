@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">News Lens</string>
+    <!-- Must match public/.well-known/assetlinks.json on the site, or Android shows a browser bar. -->
+    <string name="asset_statements" translatable="false">[{\"relation\": [\"delegate_permission/common.handle_all_urls\"], \"target\": {\"namespace\": \"web\", \"site\": \"https://www.qualiteknik.site\"}}]</string>
+</resources>

@@ -26,6 +26,9 @@ npm run build
 | `components/RoadSensing.tsx` | Wheel-over-road wireframe with 3-axis accelerometer traces. |
 | `components/PaperFigures.tsx` | Accuracy bars, confusion matrix, per-class F-measure. |
 | `app/globals.css` | Design tokens and the shared "instrument" vocabulary. |
+| `news-lens/` | The News Lens phone app (Vite + React), built into `public/lens` and served at `/lens`. See `news-lens/README.md`. |
+| `android/` | The Google Play wrapper for News Lens (a Trusted Web Activity). |
+| `app/api/lens/daily` | News Lens daily job: archives the edition and sends alerts (Vercel Cron, `vercel.json`). |
 
 ## Design system
 
