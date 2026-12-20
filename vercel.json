@@ -1,4 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "regions": ["yul1"]
+  "regions": ["yul1"],
+  "crons": [
+    { "path": "/api/lens/daily", "schedule": "0 15 * * *" }
+  ]
 }

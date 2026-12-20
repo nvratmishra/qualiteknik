@@ -17,6 +17,23 @@ const nextConfig: NextConfig = {
         source: "/pothole/manifest.webmanifest",
         headers: [{ key: "Content-Type", value: "application/manifest+json" }],
       },
+      {
+        // News Lens app (a Vite build in public/lens): same rules as the pothole app.
+        source: "/lens/sw.js",
+        headers: [
+          { key: "Cache-Control", value: "no-cache" },
+          { key: "Service-Worker-Allowed", value: "/lens" },
+        ],
+      },
+      {
+        source: "/lens/manifest.webmanifest",
+        headers: [{ key: "Content-Type", value: "application/manifest+json" }],
+      },
+      {
+        // The app page itself must never be served stale, or new releases reach phones late.
+        source: "/lens",
+        headers: [{ key: "Cache-Control", value: "no-cache" }],
+      },
     ];
   },
   async rewrites() {
@@ -27,6 +44,8 @@ const nextConfig: NextConfig = {
       // Pothole detector PWA (a Vite build in public/pothole) answers at /pothole.
       // Next redirects /pothole/ to /pothole, so the app is scoped without the slash.
       { source: "/pothole", destination: "/pothole/index.html" },
+      // News Lens app (a Vite build in public/lens) answers at /lens; screens live in the #hash.
+      { source: "/lens", destination: "/lens/index.html" },
     ];
   },
 };

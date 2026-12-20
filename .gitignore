@@ -41,3 +41,8 @@ yarn-error.log*
 next-env.d.ts
 
 .vercel
+
+# News Lens app: its own installs and build caches (the built app is committed in public/lens)
+/news-lens/node_modules
+/android/**/build
+/android/.gradle
