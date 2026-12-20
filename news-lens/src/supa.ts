@@ -87,6 +87,13 @@ export async function verifyCode(email: string, token: string) {
   const { error } = await sb.auth.verifyOtp({ email: email.trim(), token: token.trim(), type: "email" });
   if (error) throw error;
 }
+/** The email's link carries a one-time token (#/verify/<hash>). Checking it needs nothing stored in this browser,
+ *  so it works whichever app or browser opened the email. Done on a button press, so email scanners that
+ *  open links can't use the token up. */
+export async function verifyLink(tokenHash: string) {
+  const { error } = await sb.auth.verifyOtp({ token_hash: tokenHash.trim(), type: "email" });
+  if (error) throw error;
+}
 export async function signInWith(provider: "google" | "apple") {
   const { error } = await sb.auth.signInWithOAuth({ provider, options: { redirectTo: APP_URL } });
   if (error) throw error;

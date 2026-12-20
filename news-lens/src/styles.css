@@ -505,3 +505,6 @@ h1, h2, h3, p { margin: 0; }
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
   .globe .lands, .ticker span, .pin .halo, .hub-hero .globe { animation: none !important; }
 }
+
+/* Sign-in code box */
+.codebox { text-align: center; font-family: var(--mono); font-size: 1.7rem !important; letter-spacing: .3em; }

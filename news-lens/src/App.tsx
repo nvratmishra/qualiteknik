@@ -11,7 +11,7 @@ import StoryScreen from "./screens/Story";
 import RoundScreen from "./screens/Round";
 import ResultScreen from "./screens/Result";
 import Hub from "./screens/Hub";
-import SignIn from "./screens/SignIn";
+import SignIn, { Verify } from "./screens/SignIn";
 import { Join, Leaderboard, Me } from "./screens/Account";
 import Following, { Brief } from "./screens/Following";
 import { Archive, Member, Mix, Paywall } from "./screens/Members";
@@ -85,6 +85,7 @@ export default function App() {
       case "round": return <WithEdition run={r.run} today={edition}><RoundScreen at={r.at} run={r.run} /></WithEdition>;
       case "result": return <WithEdition run={r.run} today={edition}><ResultScreen run={r.run} /></WithEdition>;
       case "signin": return <SignIn why={r.why} />;
+      case "verify": return <Verify token={r.token} />;
       case "leaderboard": return <Leaderboard />;
       case "join": return <Join code={r.code} />;
       case "brief": return <Brief />;

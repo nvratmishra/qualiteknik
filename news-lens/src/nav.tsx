@@ -12,13 +12,14 @@ export type Route =
   | { name: "round"; run?: string; at?: number }
   | { name: "result"; run?: string }
   | { name: "signin"; why?: string }
+  | { name: "verify"; token: string }
   | { name: "leaderboard" } | { name: "brief" } | { name: "paywall" } | { name: "member" }
   | { name: "mix" } | { name: "archive" } | { name: "join"; code: string } | { name: "settings" };
 
 export type Tab = "today" | "play" | "following" | "me";
 export const TABS: Tab[] = ["today", "play", "following", "me"];
 const ROOT: Record<Tab, Route> = { today: { name: "today" }, play: { name: "hub" }, following: { name: "following" }, me: { name: "me" } };
-const MODAL = new Set<Route["name"]>(["round", "result", "signin", "paywall", "join"]);
+const MODAL = new Set<Route["name"]>(["round", "result", "signin", "verify", "paywall", "join"]);
 
 export interface Entry { key: string; route: Route; modal: boolean; tab: Tab }
 type Kind = "push" | "pop" | "up" | "down" | "fade";
@@ -87,6 +88,8 @@ export function routeToHash(r: Route): string {
     case "round": return "#/play";
     case "result": return "#/pass";
     case "join": return `#/join/${encodeURIComponent(r.code)}`;
+    case "verify": return "#/me";             // the token is single-use: never keep it in the address bar
+    case "signin": return "#/me";
     case "today": return "#/";
     case "hub": return "#/game";
     default: return `#/${r.name}`;
@@ -100,6 +103,8 @@ function fromHash(hash: string): { tab: Tab; extra: Route[] } {
   if (a === "pass") return { tab: "play", extra: [{ name: "result" }] };
   if (a === "game") return { tab: "play", extra: [] };
   if (a === "join" && b) return { tab: "play", extra: [{ name: "join", code: decodeURIComponent(b) }] };
+  if (a === "verify" && b) return { tab: "me", extra: [{ name: "verify", token: decodeURIComponent(b) }] };
+  if (a === "signin") return { tab: "me", extra: [{ name: "signin", why: b }] };
   if (a === "following") return { tab: "following", extra: [] };
   if (a === "brief") return { tab: "following", extra: [{ name: "brief" }] };
   if (a === "me") return { tab: "me", extra: [] };
@@ -220,7 +225,11 @@ export function Navigator({ motion, render, tabBar }: {
      an invite link) arrives as a fresh entry with no state, and opens its screen. */
   const guard = useRef(false), ignore = useRef(0);
   const stack = st.stacks[st.tab], top = stack[stack.length - 1], depth = stack.length - 1;
-  useEffect(() => { history.replaceState({ nlBase: 1 }, "", location.href); }, []);
+  // The base entry is the tab's first screen (so a one-time sign-in link never stays in the history).
+  useEffect(() => {
+    const first = stRef.current.stacks[stRef.current.tab][0];
+    history.replaceState({ nlBase: 1 }, "", location.pathname + location.search + routeToHash(first.route));
+  }, []);
   useEffect(() => {
     const hash = routeToHash(top.route);
     if (depth > 0 && !guard.current) { history.pushState({ nlGuard: 1 }, "", hash); guard.current = true; }
