@@ -5,13 +5,14 @@ import { gameFor, localStreak, useLocal } from "../store";
 import { useAccount } from "../supa";
 import { useNav } from "../nav";
 import type { Story } from "../types";
-import { Ed, Globe, Icon, OwnBar, Tiles, useEdition, useInline, WorldMap } from "../ui";
+import { Ed, Globe, Icon, Tiles, useEdition, useInline } from "../ui";
+import { Coverage, CoverageKey } from "../coverage";
 
 const EMPTY: Story = { id: "", sid: "", title: "", body: "", articles: [], involved: [], regions: [], outlets: 0 };
 
 export function StoryCard({ s, i, onOpen, tag }: { s: Story; i: number; onOpen: () => void; tag?: string }) {
   const { play } = useLocal();
-  const bs = blindspot(s), p = pic(s);
+  const p = pic(s);
   return (
     <button type="button" className="slip" onClick={onOpen}>
       <span className="slip-top">
@@ -19,14 +20,12 @@ export function StoryCard({ s, i, onOpen, tag }: { s: Story; i: number; onOpen: 
         <span className="hl">{s.title}</span>
         <span className="count"><b>{s.articles.length}</b><small>articles</small></span>
       </span>
-      <WorldMap s={s} />
-      <OwnBar arts={s.articles} />
       <span className="meta">
         {s.outlets} outlets · {countries(s).length} countries
         {tag && <> · <span className="tag-follow">{tag}</span></>}
-        {bs && <> · <span className="bs">{bs}</span></>}
         {play.read[s.sid] && <> · <span className="tick">read</span></>}
       </span>
+      <Coverage s={s} />
     </button>
   );
 }
@@ -97,7 +96,7 @@ export default function Today() {
       {age > 1 && (
         <p className="stale" role="status">This is the latest edition, from {dayLabel(day, { day: "numeric", month: "long" })}. A new one usually lands at 6:30 AM Pacific.</p>
       )}
-      <p className="dek">One story, the whole world's press. {e.stories.length} stories, {outlets} outlets, {nations} countries.</p>
+      <p className="dek">One story, the whole world's press. {e.stories.length} stories from {outlets} {e.followed ? `of the ${e.followed.outlets} outlets we follow` : "outlets"}, in {nations} countries.</p>
       <Ed size={40}><p className="line1">{edGreeting(e.stories.length, played, streak)}</p></Ed>
 
       {lead && (
@@ -108,6 +107,7 @@ export default function Today() {
             <h1>{lead.title}</h1>
             <p className="meta">{lead.articles.length} articles · {lead.outlets} outlets · {countries(lead).length} countries</p>
             {keyLine(lead) && <p className="split"><b>Where they split:</b> {inline(keyLine(lead), "lead")}</p>}
+            <Coverage s={lead} />
             <button type="button" className="btn big" onClick={() => open(lead)}>See how the world told it <Icon name="chev" size={18} /></button>
           </div>
         </article>
@@ -135,6 +135,8 @@ export default function Today() {
         </section>
       )}
 
+      <CoverageKey />
+
       <section className="block">
         <h2>More from today</h2>
         <label className="search"><Icon name="search" size={18} /><span className="sr">Search today's stories</span>
@@ -144,14 +146,14 @@ export default function Today() {
             <button key={r || "all"} type="button" className="chip" aria-pressed={region === r} onClick={() => setRegion(r)}>{r || "All"}</button>
           ))}
         </div>
-        <p className="fine">The bar shows who owns the outlets that covered each story. Bigger circle, more articles from that country.</p>
         <div className="slips">
           {list.length ? list.map((s) => <StoryCard key={s.sid} s={s} i={e.stories.indexOf(s)} onOpen={() => open(s)} />) : <p className="fine">No story matches.</p>}
         </div>
       </section>
 
       <footer className="about">
-        <p>How it works: articles from {outlets} outlets around the world are grouped into stories by the words they share. An AI model compares how they covered each story, using only their headlines and summaries. Every quoted phrase is checked against the article it cites, and every outlet named is checked too; anything flagged is rewritten or held back.</p>
+        <p>News Lens follows {e.followed ? `${e.followed.outlets} news outlets in ${e.followed.countries} countries (${e.followed.english} of them in English, the language the stories use)` : "about 136 news outlets around the world"}. An outlet shows up in an edition only when it covered one of that edition's stories: today that's {outlets}.</p>
+        <p>How it works: articles from these outlets are grouped into stories by the words they share. An AI model compares how they covered each story, using only their headlines and summaries. Every quoted phrase is checked against the article it cites, and every outlet named is checked too; anything flagged is rewritten or held back.</p>
         <p>The game picks headlines containing a phrase the comparison quoted, from three countries, copied exactly from each outlet's news feed. Stories about deaths are never turned into rounds.</p>
         <p>Ed is a made-up character. His reactions are stock lines. His one remark per round about the headlines was written by an AI model, and every phrase he quotes is checked against the headlines shown. He teases the wording and the player, never the people in the news.</p>
         <p>Ownership and lean labels are early and may change. Headlines belong to their publishers; tap one to read the original. RT and TASS are Russian state media under sanctions in the EU and Canada. Their headlines are quoted here for comparison, labelled, and never linked.</p>

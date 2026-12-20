@@ -8,7 +8,7 @@
   --sea: #58C7F3; --land: #FFFFFF;
   --a1: #FF4F9A; --a2: #5B7CFF; --a3: #FF9A1F; --a4: #A56BFF; --a5: #19C98A;
   --r1: #2a78d6; --r2: #eb6834; --r3: #1baf7a; --r4: #eda100; --r5: #e87ba4; --r6: #008300; --r7: #6250d6;
-  --o-state: #eb6834; --o-public: #1baf7a; --o-private: #2a78d6; --o-nonprofit: #e87ba4;
+  --o-state: #eb6834; --o-public: #1baf7a; --o-private: #7a5cd6; --o-nonprofit: #e87ba4;
   --c-state: #b4461b; --c-involved: #ee9a6a; --c-outside: #c9c7c0;
   --l-left: #1c5cab; --l-cl: #86b6ef; --l-centre: #b9b7b0; --l-cr: #e98f86; --l-right: #c43a39; --l-none: #e2e1dc;
   --display: "Bricolage Grotesque", "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
@@ -508,3 +508,43 @@ h1, h2, h3, p { margin: 0; }
 
 /* Sign-in code box */
 .codebox { text-align: center; font-family: var(--mono); font-size: 1.7rem !important; letter-spacing: .3em; }
+
+/* Coverage graphics on the story cards ------------------------------------------------------------------------ */
+
+.coverage { display: flex; flex-direction: column; gap: 8px; padding-top: 4px; border-top: 1.5px dashed var(--rule); text-align: left; }
+.stake { fill: none; stroke: var(--ink); stroke-width: 1.1; stroke-dasharray: 2 1.4; }
+.maplegend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: .74rem; color: var(--ink-2); margin-top: -2px; }
+.maplegend span { display: inline-flex; align-items: center; gap: 5px; }
+.maplegend .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--red); border: 1px solid var(--edge); }
+.maplegend .ring { width: 11px; height: 11px; border-radius: 50%; border: 1.5px dashed var(--ink); }
+.topc { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: .84rem; }
+.topc .tc { display: inline-flex; align-items: center; gap: 4px; }
+.topc .tc .flag { margin-right: 0; }
+.topc .more { color: var(--ink-2); font-size: .78rem; }
+.lab { font-family: var(--mono); font-size: .66rem; letter-spacing: .07em; text-transform: uppercase; color: var(--ink); font-weight: 500; }
+.lab span { text-transform: none; letter-spacing: 0; color: var(--ink-2); font-family: var(--display); font-size: .78rem; font-weight: 400; }
+.covrow { display: flex; flex-direction: column; gap: 5px; }
+.sbar { display: flex; height: 18px; border-radius: 6px; overflow: hidden; border: 1.5px solid var(--edge); }
+.sbar span { display: flex; align-items: center; justify-content: center; min-width: 3px; }
+.sbar b { font-family: var(--mono); font-size: .66rem; font-weight: 500; color: #fff; text-shadow: 0 0 2px var(--ink), 0 0 3px var(--ink); }
+.key { display: flex; flex-wrap: wrap; gap: 3px 12px; font-size: .78rem; color: var(--ink-2); }
+.key span { display: inline-flex; align-items: center; gap: 5px; }
+.key i { width: 10px; height: 10px; border-radius: 3px; border: 1px solid var(--edge); }
+.key b { color: var(--ink); }
+.westline { font-size: .82rem; }
+.westline span { color: var(--ink-2); font-size: .76rem; }
+.bswhy { font-size: .84rem; line-height: 1.4; padding: 8px 10px; border-radius: 10px; background: var(--bad-bg); border: 1.5px solid var(--bad); }
+.lead .coverage { margin-top: 2px; }
+
+/* The colour key ------------------------------------------------------------------------------------------------ */
+
+.covkey { background: var(--sheet); border: var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 0 16px; margin-left: 18px; margin-right: 18px; }
+.covkey summary { list-style: none; cursor: pointer; min-height: 52px; display: flex; align-items: center; justify-content: space-between; font-weight: 800; }
+.covkey summary::-webkit-details-marker { display: none; }
+.covkey summary::after { content: "+"; font-family: var(--mono); font-size: 1.3rem; font-weight: 500; }
+.covkey[open] summary::after { content: "−"; }
+.keybody { display: flex; flex-direction: column; gap: 8px; padding-bottom: 16px; font-size: .9rem; }
+.keymap svg { display: block; border: 1.5px solid var(--edge); border-radius: 8px; }
+.keylist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; font-size: .86rem; }
+.keylist li { display: flex; align-items: baseline; gap: 8px; }
+.keylist i { flex: none; width: 12px; height: 12px; border-radius: 3px; border: 1px solid var(--edge); transform: translateY(1px); }

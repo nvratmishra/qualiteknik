@@ -3,7 +3,8 @@ import { blindspot, canon, cname, countries, groupsFor, kind, LENSES, regionColo
 import { rememberRead, toggleFollow, useLocal } from "../store";
 import { saveRead } from "../supa";
 import type { Story } from "../types";
-import { Bubbles, Flag, Icon, SourceLine, TopBar, useEdition, useInline } from "../ui";
+import { Flag, Icon, SourceLine, TopBar, useEdition, useInline } from "../ui";
+import { CoverageMap } from "../coverage";
 
 function Timeline({ s }: { s: Story }) {
   const dated = s.articles.map((a) => ({ a, t: Date.parse(a.published || "") })).filter((x) => !isNaN(x.t)).sort((x, y) => x.t - y.t);
@@ -95,7 +96,11 @@ export default function StoryScreen({ sid }: { sid: string }) {
 
         <section className="card" aria-label="Who covered it">
           <p className="label">Where the {s.articles.length} articles came from</p>
-          <svg className="map" viewBox="0 0 280 113" role="img" aria-label={"Articles by country: " + countries(s).map(([k, n]) => `${k} ${n}`).join(", ")}><use href="#land" /><Bubbles s={s} /></svg>
+          <CoverageMap s={s} />
+          <p className="maplegend">
+            <span><i className="dot" />Where the articles came from (bigger, more)</span>
+            {s.involved.length > 0 && <span><i className="ring" />A country the story is about</span>}
+          </p>
           <p className="places">{countries(s).map(([k, n]) => <span key={k}><Flag c={k} />{k}&nbsp;<b>{n}</b></span>)}</p>
           <div className="seg" role="group" aria-label="Sort the outlets by">
             {Object.entries(LENSES).map(([k, v]) => <button key={k} type="button" aria-pressed={k === lens} onClick={() => { setLens(k); setPicked(null); }}>{v.label}</button>)}

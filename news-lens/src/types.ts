@@ -59,6 +59,7 @@ export interface Edition {
   places: Record<string, [number, number]>;
   url?: string;
   flags: Record<string, string>;
+  followed?: { outlets: number; english: number; countries: number };   // what the pipeline follows (since 20 Dec 2026)
 }
 
 export interface GameState {

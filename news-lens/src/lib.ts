@@ -57,7 +57,7 @@ export const LENSES: Record<string, Lens> = {
     order: ["Government", "Public broadcaster", "Media group", "Listed company", "Family-owned", "Individual owner", "Investment firm", "Staff-owned", "Nonprofit or trust", "Not disclosed"],
     names: {},
     color: (k) => ({
-      Government: "var(--o-state)", "Public broadcaster": "var(--o-public)", "Media group": "var(--o-private)", "Listed company": "var(--r7)",
+      Government: "var(--o-state)", "Public broadcaster": "var(--o-public)", "Media group": "var(--o-private)", "Listed company": "#2a78d6",
       "Family-owned": "var(--r4)", "Individual owner": "var(--r5)", "Investment firm": "#a8552f", "Staff-owned": "#4f7f2a",
       "Nonprofit or trust": "#2fa3b5", "Not disclosed": "var(--l-none)",
     } as Record<string, string>)[k] || "var(--l-none)",
