@@ -5,6 +5,7 @@ import { useNav } from "../nav";
 import { Ed, Globe, Icon, TopBar } from "../ui";
 
 const WHY: Record<string, string> = {
+  signup: "A free account keeps your streak, press passes and follows on any phone or computer.",
   streak: "Keep your streak and press passes on any phone.",
   friends: "Play against your friends, with a weekly leaderboard.",
   member: "Sign in first, so your membership follows you.",
@@ -62,7 +63,7 @@ export default function SignIn({ why }: { why?: string }) {
       <TopBar close />
       <div className="pad signin">
         <div className="signin-art"><Globe size={120} /></div>
-        <h1>{sent ? "Type the code from the email" : "Keep your streak on any phone"}</h1>
+        <h1>{sent ? "Type the code from the email" : "Sign up or sign in"}</h1>
         {!sent && why && PROBLEM[why] && <p className="err" role="alert">{PROBLEM[why]}</p>}
         <p className="dek">{sent
           ? `We sent a code to ${email.trim()}. It can take a minute to arrive; check spam if it doesn't.`
@@ -72,7 +73,8 @@ export default function SignIn({ why }: { why?: string }) {
           <form onSubmit={send} className="form">
             <label htmlFor="em">Email</label>
             <input id="em" type="email" inputMode="email" autoComplete="email" required placeholder="you@example.com" value={email} onChange={(ev) => setEmail(ev.target.value)} />
-            <button type="submit" className="btn primary big" disabled={busy}><Icon name="mail" size={18} /> {busy ? "Sending…" : "Email me a sign-in code"}</button>
+            <button type="submit" className="btn primary big" disabled={busy}><Icon name="mail" size={18} /> {busy ? "Sending…" : "Email me a code"}</button>
+            <p className="fine">New here? This one email sets up your account. Signed up before? It signs you in. No password either way.</p>
             {OAUTH_PROVIDERS.includes("google") && <button type="button" className="btn big" onClick={() => signInWith("google").catch((x) => setErr(x.message))}>Continue with Google</button>}
             {OAUTH_PROVIDERS.includes("apple") && <button type="button" className="btn big dark" onClick={() => signInWith("apple").catch((x) => setErr(x.message))}>Continue with Apple</button>}
           </form>
@@ -82,7 +84,7 @@ export default function SignIn({ why }: { why?: string }) {
             <input id="code" ref={codeRef} className="codebox" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]*" maxLength={10}
               placeholder="123456" value={code} onChange={(ev) => setCode(ev.target.value.replace(/\D/g, ""))} />
             <button type="submit" className="btn primary big" disabled={busy || code.length < 6}>{busy ? "Checking…" : "Sign in"}</button>
-            <p className="fine">Or open the email on this phone and tap its link.</p>
+            <p className="fine">Or open the email on this device and tap its link.</p>
             <div className="row2">
               <button type="button" className="btn small" disabled={busy || wait > 0} onClick={() => void send()}>{wait > 0 ? `Send again (${wait})` : "Send again"}</button>
               <button type="button" className="btn small" onClick={() => { setSent(false); setCode(""); setErr(""); }}>Other email</button>

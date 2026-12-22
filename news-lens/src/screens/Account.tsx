@@ -53,7 +53,7 @@ export function Me() {
           </div>
         ) : (
           <button type="button" className="nudge strong" onClick={() => nav.push({ name: "signin", why: "streak" })}>
-            <b>Sign in to keep your streak on any phone.</b> Email link, no password. <Icon name="chev" size={16} />
+            <b>Sign up or sign in to keep your streak on any phone or computer.</b> One email, no password. <Icon name="chev" size={16} />
           </button>
         )}
         {msg && <p className="err">{msg}</p>}

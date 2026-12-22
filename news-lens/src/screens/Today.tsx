@@ -76,7 +76,7 @@ export default function Today() {
   const game = useGame();
   const nav = useNav();
   const { app, play } = useLocal();
-  const { stats } = useAccount();
+  const { stats, session, ready } = useAccount();
   const { pending, apply } = useUpdates();
   const top = useRef<HTMLDivElement>(null);
   const [q, setQ] = useState("");
@@ -120,7 +120,10 @@ export default function Today() {
       )}
       <header className="mast">
         <p className="brand">News <mark>Lens</mark></p>
-        <p className="label">{updated ? new Date(updated).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" }) : dayLabel(day, { weekday: "short", day: "numeric", month: "short" })}</p>
+        <div className="mast-right">
+          <p className="label">{updated ? new Date(updated).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" }) : dayLabel(day, { weekday: "short", day: "numeric", month: "short" })}</p>
+          {ready && !session && <button type="button" className="btn small primary" onClick={() => nav.push({ name: "signin", why: "signup" })}>Sign up</button>}
+        </div>
       </header>
       {updated ? (staleHours > 8 && <p className="stale" role="status">These stories were last updated {ago(updated)}. They're usually regrouped every two hours.</p>)
         : age > 1 && <p className="stale" role="status">This is the latest edition, from {dayLabel(day, { day: "numeric", month: "long" })}. A new one usually lands at 6:30 AM Pacific.</p>}
