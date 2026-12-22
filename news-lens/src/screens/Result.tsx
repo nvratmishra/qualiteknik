@@ -5,10 +5,10 @@ import { gameFor, getApp, localStreak, useLocal } from "../store";
 import { recordPlay, useAccount } from "../supa";
 import { useNav } from "../nav";
 import { APP_URL } from "../config";
-import { Ed, Flag, Icon, shareOrCopy, Tiles, TopBar, useEdition } from "../ui";
+import { Ed, Flag, Icon, shareOrCopy, Tiles, TopBar, useGame } from "../ui";
 
 export default function ResultScreen({ run }: { run?: string }) {
-  const e = useEdition();
+  const e = useGame();
   const nav = useNav();
   const { app } = useLocal();
   const { session, stats } = useAccount();

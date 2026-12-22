@@ -1,12 +1,21 @@
 import { createContext, Fragment, useContext, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
-import type { Article, Edition, Round, Story } from "./types";
+import type { Article, Edition, Live, Round, Story } from "./types";
 import { cname, countries, kind, mix, pct, safeUrl, SANCTION_NOTE, SHORT } from "./lib";
 import { useNav } from "./nav";
 
 /* The edition everyone is reading (today's, or one from the archive) ------------------------------------ */
 
 export const EditionCtx = createContext<Edition | null>(null);
+/** The news: today's stories (from the latest two-hourly update when there is one), or an archived edition's. */
 export const useEdition = () => useContext(EditionCtx) as Edition;
+/** The game: the morning edition (its rounds, and the stories they come from), or an archived edition. */
+export const GameCtx = createContext<Edition | null>(null);
+export const useGame = () => (useContext(GameCtx) || useContext(EditionCtx)) as Edition;
+
+/** A newer update that arrived while the reader was on the page: shown when they tap "New stories". */
+export interface Updates { pending: Live | null; apply: () => void }
+export const UpdatesCtx = createContext<Updates>({ pending: null, apply: () => undefined });
+export const useUpdates = () => useContext(UpdatesCtx);
 
 /* Flags: small drawings sent with the data (emoji flags don't show on Windows) --------------------------- */
 

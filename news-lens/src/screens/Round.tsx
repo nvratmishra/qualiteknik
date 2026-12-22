@@ -5,7 +5,7 @@ import { gameFor, setGame, useLocal } from "../store";
 import { recordPlay } from "../supa";
 import { useNav } from "../nav";
 import type { RoundOption } from "../types";
-import { Board, confetti, Ed, Flag, haptic, Icon, Tiles, useEdition, useInline } from "../ui";
+import { Board, confetti, Ed, Flag, haptic, Icon, Tiles, useGame, useInline } from "../ui";
 
 function Marked({ o }: { o: RoundOption }) {
   const [a, b] = o.mark || [0, 0], t = o.title;
@@ -13,7 +13,7 @@ function Marked({ o }: { o: RoundOption }) {
 }
 
 export default function RoundScreen({ at, run }: { at?: number; run?: string }) {
-  const e = useEdition();
+  const e = useGame();
   const nav = useNav();
   useLocal();
   const R = e.rounds.length;

@@ -1,11 +1,11 @@
-import { useEffect, useState, type ReactNode } from "react";
-import { cachedEdition, loadEdition } from "./data";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { cachedEdition, cachedLive, loadEdition, loadLive, newsView } from "./data";
 import { LAND } from "./land";
 import { Navigator, type Entry, type Tab } from "./nav";
-import { useLocal } from "./store";
-import { archiveEdition, useAccount } from "./supa";
-import type { Edition } from "./types";
-import { Ed, EditionCtx, FlagStyles, Globe, Icon, LandDefs, SheetHost } from "./ui";
+import { alertsMigrated, useLocal } from "./store";
+import { archiveEdition, savePush, useAccount } from "./supa";
+import type { Edition, Live } from "./types";
+import { Ed, EditionCtx, FlagStyles, GameCtx, Globe, Icon, LandDefs, SheetHost, UpdatesCtx } from "./ui";
 import Today from "./screens/Today";
 import StoryScreen from "./screens/Story";
 import RoundScreen from "./screens/Round";
@@ -18,17 +18,21 @@ import { Archive, Member, Mix, Paywall } from "./screens/Members";
 
 const archive = new Map<string, Edition>();
 
-/** Screens for a past edition (members' archive) get that edition; everything else gets today's. */
+/** Screens for a past edition (members' archive) get that edition, for the news and the game alike; everything
+ *  else gets today's (the news from the latest update, the game from the morning edition). */
 function WithEdition({ run, today, children }: { run?: string; today: Edition; children: ReactNode }) {
   const { stats } = useAccount();
-  const [e, setE] = useState<Edition | null>(run && run !== today.run ? archive.get(run) || null : today);
+  const past = !!run && run !== today.run;
+  const [e, setE] = useState<Edition | null>(past ? archive.get(run as string) || null : null);
   const [err, setErr] = useState("");
   useEffect(() => {
-    if (!run || run === today.run || archive.has(run)) return;
-    archiveEdition(run).then((x) => { if (x) { archive.set(run, x); setE(x); } else setErr("That edition isn't in the archive."); })
+    if (!past || archive.has(run as string)) return;
+    archiveEdition(run as string).then((x) => { if (x) { archive.set(run as string, x); setE(x); } else setErr("That edition isn't in the archive."); })
       .catch((x) => setErr((x as Error).message));
-  }, [run, today.run, stats?.member]);
-  if (e) return <EditionCtx.Provider value={e}>{children}</EditionCtx.Provider>;
+  }, [run, past, stats?.member]);
+  if (!past) return <>{children}</>;
+  const got = e || archive.get(run as string) || null;
+  if (got) return <EditionCtx.Provider value={got}><GameCtx.Provider value={got}>{children}</GameCtx.Provider></EditionCtx.Provider>;
   return <div className="scroll"><div className="pad"><Ed><p className="line1">{err || "Fetching that edition from the archive…"}</p></Ed></div></div>;
 }
 
@@ -46,25 +50,47 @@ function TabBar({ tab, visible, go }: { tab: Tab; visible: boolean; go: (t: Tab)
 
 export default function App() {
   const [edition, setEdition] = useState<Edition | null>(() => cachedEdition());
+  const [live, setLive] = useState<Live | null>(() => cachedLive());
+  const [pending, setPending] = useState<Live | null>(null);
   const [offline, setOffline] = useState(false);
   const [err, setErr] = useState("");
   const { app } = useLocal();
+  const liveRef = useRef(live);
+  liveRef.current = live;
 
   useEffect(() => {
-    let alive = true;
-    const load = () => loadEdition().then(({ edition: e, offline: off }) => {
-      if (!alive) return;
-      setEdition((old) => (old && old.run === e.run && old.exported === e.exported ? old : e));
-      setOffline(off);
-    }).catch((x) => { if (alive) setErr((x as Error).message); });
-    void load();
-    // Pick up a new edition when the app comes back to the front (it lands at 6:30 AM Pacific).
-    const onShow = () => { if (document.visibilityState === "visible") void load(); };
+    let alive = true, hiddenAt = 0;
+    const load = (showNow: boolean) => {
+      loadEdition().then(({ edition: e, offline: off }) => {
+        if (!alive) return;
+        setEdition((old) => (old && old.run === e.run && old.exported === e.exported ? old : e));
+        setOffline(off);
+      }).catch((x) => { if (alive) setErr((x as Error).message); });
+      // The news is regrouped every two hours. A newer update replaces the page at once when the reader has just
+      // opened or come back to the app; while they are reading, it waits behind a "New stories" button.
+      loadLive().then((l) => {
+        if (!alive || !l) return;
+        const cur = liveRef.current;
+        if (cur && cur.update === l.update) { setPending(null); return; }
+        if (!cur || showNow) { setLive(l); setPending(null); } else setPending(l);
+      }).catch(() => undefined);
+    };
+    load(true);
+    const onShow = () => {
+      if (document.visibilityState === "hidden") { hiddenAt = Date.now(); return; }
+      load(Date.now() - hiddenAt > 2 * 60 * 1000);
+    };
     document.addEventListener("visibilitychange", onShow);
-    return () => { alive = false; document.removeEventListener("visibilitychange", onShow); };
+    const every = setInterval(() => { if (document.visibilityState === "visible") load(false); }, 10 * 60 * 1000);
+    if (alertsMigrated && app.pushOn) void savePush().catch(() => undefined);   // the "Big updates" switch, once
+    return () => { alive = false; clearInterval(every); document.removeEventListener("visibilitychange", onShow); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  if (!edition) return (
+  const news = useMemo(() => (edition ? newsView(edition, live) : null), [edition, live]);
+  const updates = useMemo(() => ({ pending, apply: () => { if (pending) { setLive(pending); setPending(null); } } }), [pending]);
+
+  if (!edition || !news) return (
     <div className="splash">
       <LandDefs d={LAND} />
       <Globe size={140} />
@@ -81,9 +107,9 @@ export default function App() {
       case "hub": return <Hub />;
       case "following": return <Following />;
       case "me": return <Me />;
-      case "story": return <WithEdition run={r.run} today={edition}><StoryScreen sid={r.sid} /></WithEdition>;
-      case "round": return <WithEdition run={r.run} today={edition}><RoundScreen at={r.at} run={r.run} /></WithEdition>;
-      case "result": return <WithEdition run={r.run} today={edition}><ResultScreen run={r.run} /></WithEdition>;
+      case "story": return <WithEdition run={r.run} today={news}><StoryScreen sid={r.sid} /></WithEdition>;
+      case "round": return <WithEdition run={r.run} today={news}><RoundScreen at={r.at} run={r.run} /></WithEdition>;
+      case "result": return <WithEdition run={r.run} today={news}><ResultScreen run={r.run} /></WithEdition>;
       case "signin": return <SignIn why={r.why} />;
       case "verify": return <Verify token={r.token} />;
       case "leaderboard": return <Leaderboard />;
@@ -98,13 +124,17 @@ export default function App() {
   };
 
   return (
-    <EditionCtx.Provider value={edition}>
-      <LandDefs d={LAND} />
-      <FlagStyles flags={edition.flags} />
-      {offline && <p className="offline" role="status">Offline: showing the edition saved on this phone.</p>}
-      <SheetHost>
-        <Navigator motion={app.motion} render={render} tabBar={(tab, visible, go) => <TabBar tab={tab} visible={visible} go={go} />} />
-      </SheetHost>
+    <EditionCtx.Provider value={news}>
+      <GameCtx.Provider value={edition}>
+        <UpdatesCtx.Provider value={updates}>
+          <LandDefs d={LAND} />
+          <FlagStyles flags={news.flags} />
+          {offline && <p className="offline" role="status">Offline: showing the edition saved on this phone.</p>}
+          <SheetHost>
+            <Navigator motion={app.motion} render={render} tabBar={(tab, visible, go) => <TabBar tab={tab} visible={visible} go={go} />} />
+          </SheetHost>
+        </UpdatesCtx.Provider>
+      </GameCtx.Provider>
     </EditionCtx.Provider>
   );
 }

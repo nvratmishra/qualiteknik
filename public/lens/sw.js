@@ -1,4 +1,4 @@
-/* News Lens service worker: keeps the app and the last edition on the phone, and shows push alerts.
+/* News Lens service worker: keeps the app, the last edition and the last two-hourly update on the phone, and shows push alerts.
    Bump VERSION when the caching rules change; app files have hashed names, so normal releases need no bump. */
 const VERSION = "1";
 const SHELL = "lens-shell-" + VERSION, DATA = "lens-data", FONTS = "lens-fonts";
@@ -44,7 +44,7 @@ self.addEventListener("fetch", (event) => {
   if (url.origin === location.origin) {
     if (url.pathname.startsWith("/lens/assets/") || url.pathname.startsWith("/lens/icons/")) { event.respondWith(cacheFirst(req, SHELL)); return; }
     if (req.mode === "navigate" && (url.pathname === "/lens" || url.pathname.startsWith("/lens/"))) { event.respondWith(networkFirst(req, SHELL, "/lens")); return; }
-    if (url.pathname === "/news/index.html" || url.pathname === "/news/edition.json") { event.respondWith(networkFirst(req, DATA)); return; }
+    if (url.pathname === "/news/index.html" || url.pathname === "/news/edition.json" || url.pathname === "/news/live.json") { event.respondWith(networkFirst(req, DATA)); return; }
     return;
   }
   if (url.hostname === "fonts.googleapis.com" || url.hostname === "fonts.gstatic.com") event.respondWith(cacheFirst(req, FONTS));

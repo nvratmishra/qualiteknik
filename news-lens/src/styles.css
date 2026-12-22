@@ -501,7 +501,30 @@ h1, h2, h3, p { margin: 0; }
 @keyframes rise { from { transform: translate(-50%, 100%); } to { transform: translate(-50%, 0); } }
 @keyframes axis-in { from { transform: translateX(36px); opacity: 0; } to { transform: none; opacity: 1; } }
 
+/* Two-hourly updates (22 Dec 2026): freshness labels, "since you looked", the new-stories button */
+.scroll > .updline { margin-left: 18px; margin-right: 18px; }
+.updline { display: flex; align-items: center; gap: 8px; margin-top: -4px; font-family: var(--mono); font-size: .74rem; letter-spacing: .04em; color: var(--ink-2); }
+.livedot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 0 rgba(0, 135, 90, .5); animation: livepulse 2.4s ease-out infinite; }
+@keyframes livepulse { 0% { box-shadow: 0 0 0 0 rgba(0, 135, 90, .5); } 70% { box-shadow: 0 0 0 7px rgba(0, 135, 90, 0); } 100% { box-shadow: 0 0 0 0 rgba(0, 135, 90, 0); } }
+.fresh { display: inline-block; margin-right: 6px; padding: 1px 7px; border-radius: 999px; border: 1.5px solid var(--edge); background: var(--sheet);
+  font-family: var(--mono); font-size: .66rem; letter-spacing: .05em; text-transform: uppercase; color: var(--ink); vertical-align: 1px; }
+.fresh.new { background: var(--marker); }
+.changed { display: block; padding: 8px 10px; border-radius: 10px; background: color-mix(in srgb, var(--marker) 45%, var(--sheet)); font-size: .85rem; line-height: 1.35; }
+.changed b { font-weight: 700; }
+.changedbox { background: color-mix(in srgb, var(--marker) 35%, var(--sheet)); margin: 4px 0 14px; }
+.changedbox ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
+.changedbox li { font-size: .92rem; }
+.nobr { white-space: nowrap; }
+.newpillwrap { position: sticky; top: 10px; z-index: 6; height: 0; display: flex; justify-content: center; overflow: visible; }
+.newpill { display: inline-flex; align-items: center; gap: 6px; height: 44px; margin-top: 8px; padding: 0 16px; border-radius: 999px; border: var(--line);
+  background: var(--ink); color: #fff; font-weight: 700; font-size: .92rem; white-space: nowrap;
+  box-shadow: 3px 3px 0 var(--marker); animation: pillin .35s cubic-bezier(.2, 0, 0, 1); }
+.newpill svg { transform: rotate(-90deg); }
+@keyframes pillin { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: none; } }
+.nudge.row { display: flex; align-items: flex-start; gap: 10px; }
+
 @media (prefers-reduced-motion: reduce) {
+  .livedot, .newpill { animation: none; }
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
   .globe .lands, .ticker span, .pin .halo, .hub-hero .globe { animation: none !important; }
 }

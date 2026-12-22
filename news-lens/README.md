@@ -5,9 +5,18 @@ Spin the Globe game. It is a web app (installable, works offline) served at
 **https://www.qualiteknik.site/lens**, and the same app ships on Google Play through the
 wrapper in `../android`.
 
-The daily edition still comes from the laptop pipeline, which publishes `public/news/index.html`
-at 6:30 AM Pacific. The app reads that edition (`/news/edition.json` if the pipeline writes one,
-otherwise the data inside the page), so nothing in the pipeline has to change.
+Two things come from the laptop pipeline:
+
+- **The morning edition**, `public/news/index.html`, at 6:30 AM Pacific: the day's game (Spin the
+  Globe) and the stories its rounds come from. Everyone plays the same five rounds all day.
+- **The two-hourly update**, `public/news/live.json` (since 22 Dec 2026): the news itself, regrouped
+  after every collect and ranked by what is growing now, with each story's topic, when it was first
+  seen, when it last grew, and what changed since the update before. The app's news screens use
+  it; if it is missing or older than the morning edition, they fall back to the edition's stories.
+
+The app checks for a newer update when it opens or comes back to the front, and every ten
+minutes while open; an update that arrives while someone is reading waits behind a
+"New stories" button.
 
 ## Build
 
@@ -26,26 +35,31 @@ test a build through the site (`npm run dev` at the repo root) or on a Vercel pr
 | Path | What it holds |
 |---|---|
 | `src/nav.tsx` | The navigator: one stack per tab, iPhone or Android motion, edge swipe back, the phone's back button |
-| `src/data.ts` | Loads the edition, keeps the last good copy on the phone |
-| `src/lib.ts`, `src/ed.ts` | Lenses, coverage counts, scoring and Ed's lines, carried over from the web edition |
+| `src/data.ts` | Loads the edition and the latest update, keeps the last good copies on the phone, merges them (`newsView`) |
+| `src/lib.ts`, `src/ed.ts` | Lenses, coverage counts, scoring and Ed's lines; topics, "New"/"Updated", "since you looked" and the For you order (`forYou`) |
 | `src/store.ts` | What the phone keeps; the game itself is shared with the web edition (`newslens-play`) |
 | `src/supa.ts` | Accounts, streaks, friends, alerts, the brief, the members' list (Supabase) |
 | `src/screens/` | Today, Story, Round, Result, Hub (Play tab), Following, Me and the rest |
 | `public/sw.js` | Offline copy of the app and the edition; shows push alerts |
 | `scripts/make_icons.py` | Draws the icons, the share card and the Android launcher icons |
-| `../app/api/lens/daily` | The daily server job (archive copy, re-scoring, alerts), run by Vercel Cron |
-| `../supabase/migrations/2026121800*` | The `lens_*` tables and functions |
+| `../app/api/lens/daily` | The daily server job (archive copy, re-scoring, the morning alert), run by Vercel Cron |
+| `../app/api/lens/tick` | Alerts for big updates on followed stories; the pipeline calls it after each update goes live |
+| `../lib/lens/` | The server side of both: `daily.ts`, `updates.ts`, and `push.ts` (what they share) |
+| `../supabase/migrations/2026121800*`, `20261222*` | The `lens_*` tables and functions; `lens_updates` and `lens_alerts` for the update alerts |
 
 ## Settings that live outside the code
 
 - **Vercel environment variables (Production):** `CRON_SECRET` (any long random text) and
   `LENS_VAPID_PRIVATE_KEY` (the private half of the push keys; the public half is in
-  `src/config.ts` and `lib/lens/daily.ts`). `SUPABASE_DB_URL` is already there for the fleet.
+  `src/config.ts` and `lib/lens/push.ts`). `SUPABASE_DB_URL` is already there for the fleet.
 - **Supabase > Authentication > URL Configuration:** Site URL `https://www.qualiteknik.site`,
   and add `https://www.qualiteknik.site/lens` to Redirect URLs, or sign-in links land nowhere.
 - **Supabase > Authentication > Emails:** the built-in sender only manages a few emails an hour.
   Before launch, connect your own SMTP (Settings > SMTP). To let people type a code as well as
   tap the link, add `{{ .Token }}` to the Magic Link template.
+- **Follows and alerts:** a follow is a country, a region, or a topic written `topic:Tech`; the
+  same rules match them in `src/lib.ts` and `lib/lens/push.ts`. Big-update alerts go to phones
+  that follow the story, at most two a day, never between 10 PM and 7 AM on the phone's clock.
 - **Google or Apple sign-in:** switch the provider on in Supabase, then add it to
   `OAUTH_PROVIDERS` in `src/config.ts`.
 

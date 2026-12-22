@@ -3,8 +3,9 @@
  *
  *  1. Saves a copy of the edition in Supabase (lens_editions): the members' archive, and the answers that
  *     the database uses to score games (lens_rescore re-checks games played before the copy arrived).
- *  2. Sends each phone that allowed alerts at most one alert a day: a story about a place it follows,
- *     or else the game reminder (only to readers who haven't played it yet).
+ *  2. Sends each phone that allowed alerts at most one alert a day: a story about a place or topic it follows
+ *     (from the latest two-hourly update when there is one), or else the game reminder (only to readers who haven't
+ *     played it yet). Alerts for big updates during the day are sent by updates.ts (/api/lens/tick).
  *
  * Settings (Vercel > Project > Settings > Environment Variables):
  *   SUPABASE_DB_URL          already set for the pothole fleet (same Supabase project)
@@ -12,13 +13,11 @@
  *   LENS_VAPID_PRIVATE_KEY   the private half of the push key pair (the public half is in the app)
  *   LENS_VAPID_SUBJECT       optional, e.g. mailto:anuvratmishra1@gmail.com
  */
-import webpush from "web-push";
 import { db } from "@/lib/fleet/server";
+import { fetchLive, sendAlert, setupPush, storyMatches, type Story } from "@/lib/lens/push";
 
-export const VAPID_PUBLIC_KEY = "BFKgjk5vq_qf2Cu_cluqpoTqSYIcILA51uaTXB9W0sbekGzTF7mn9AFupvnML9otNJSbVWwlkbOFaUwTAcUdIhk";
+export { VAPID_PUBLIC_KEY } from "@/lib/lens/push";
 
-interface Article { country: string; region: string }
-interface Story { sid: string; title: string; involved: string[]; articles: Article[] }
 interface Edition { run: string; stories: Story[]; rounds: unknown[] }
 
 /** Pulls `const DATA = {...}` out of the published game page without running any of its code. */
@@ -50,21 +49,6 @@ export async function fetchEdition(origin: string): Promise<Edition> {
   return extractData(await r.text()) as Edition;
 }
 
-/* Matching follows to stories: the same rules as the app (lib.ts storyMatches). */
-const NAME: Record<string, string> = { US: "United States", UK: "United Kingdom" };
-const CODE: Record<string, string> = Object.fromEntries(Object.entries(NAME).map(([k, v]) => [v, k]));
-const canon = (c: string) => CODE[c] || c;
-const cname = (c: string) => NAME[c] || c;
-const REGIONS = ["East Asia", "Middle East", "North America", "Russia and Eastern Europe", "South Asia", "UK and Ireland", "Western Europe"];
-function storyMatches(s: Story, follows: string[]): string | null {
-  for (const f of follows) {
-    if (s.involved.some((k) => canon(k) === canon(f))) return cname(f);
-    if (REGIONS.includes(f) && s.articles.filter((a) => a.region === f).length * 4 >= s.articles.length) return f;
-    if (new RegExp(`\\b${cname(f).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i").test(s.title)) return cname(f);
-  }
-  return null;
-}
-
 const vancouverToday = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Vancouver", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
 
 export async function runDaily(origin: string) {
@@ -87,15 +71,17 @@ export async function runDaily(origin: string) {
   // 2. Alerts: only for a fresh edition (today's or yesterday's), at most one a day per phone.
   const today = vancouverToday();
   const fresh = e.stories.length > 0 && (Date.parse(today) - Date.parse(day)) / 864e5 <= 1;
-  const key = process.env.LENS_VAPID_PRIVATE_KEY;
-  const out = { run: e.run, saved, rescored, fresh, sent: 0, removed: 0, failed: 0, skipped: 0, push: key ? "on" : "off (no LENS_VAPID_PRIVATE_KEY)" };
-  if (!fresh || !key) return out;
-  webpush.setVapidDetails(process.env.LENS_VAPID_SUBJECT || "mailto:anuvratmishra1@gmail.com", VAPID_PUBLIC_KEY, key);
+  const on = setupPush();
+  const out = { run: e.run, saved, rescored, fresh, sent: 0, removed: 0, failed: 0, skipped: 0, push: on ? "on" : "off (no LENS_VAPID_PRIVATE_KEY)" };
+  if (!fresh || !on) return out;
 
+  // Stories about followed places and topics come from the latest two-hourly update when there is one (fresher).
+  const live = await fetchLive(origin).catch(() => null);
+  const pool = live && live.stories.length ? live.stories : e.stories;
   const subs = await sql`select p.endpoint, p.p256dh, p.auth, p.user_id, p.prefs, p.follows,
       exists (select 1 from lens_plays pl where pl.user_id = p.user_id and pl.run = ${e.run}) as played
     from lens_push p where p.last_daily is distinct from ${today}::date and p.failures < 5`;
-  const byCoverage = e.stories.slice().sort((a, b) => b.articles.length - a.articles.length);
+  const byCoverage = pool.slice().sort((a, b) => b.articles.length - a.articles.length);
 
   for (const s of subs) {
     const prefs = (s.prefs || {}) as { split?: boolean; reminder?: boolean };
@@ -111,14 +97,16 @@ export async function runDaily(origin: string) {
       msg = { title: "Today's game is ready", body: "Five real headlines, source hidden. Ed is tapping his pen.", url: "/lens#/play", tag: `game-${e.run}` };
     }
     if (!msg) { out.skipped++; continue; }
-    try {
-      await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(msg), { TTL: 6 * 3600, urgency: "normal" });
+    const res = await sendAlert(s as never, msg, 6);
+    if (res === "sent") {
       await sql`update lens_push set last_daily = ${today}::date, failures = 0 where endpoint = ${s.endpoint}`;
       out.sent++;
-    } catch (err) {
-      const code = (err as { statusCode?: number }).statusCode;
-      if (code === 404 || code === 410) { await sql`delete from lens_push where endpoint = ${s.endpoint}`; out.removed++; }
-      else { await sql`update lens_push set failures = failures + 1 where endpoint = ${s.endpoint}`; out.failed++; }
+    } else if (res === "gone") {
+      await sql`delete from lens_push where endpoint = ${s.endpoint}`;
+      out.removed++;
+    } else {
+      await sql`update lens_push set failures = failures + 1 where endpoint = ${s.endpoint}`;
+      out.failed++;
     }
   }
   return out;

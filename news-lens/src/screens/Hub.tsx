@@ -3,11 +3,11 @@ import { dayLabel, isDone, total } from "../lib";
 import { gameFor, localStreak, useLocal } from "../store";
 import { leaderboard, useAccount, type Board } from "../supa";
 import { useNav } from "../nav";
-import { Ed, Globe, Icon, initials, Tiles, useEdition } from "../ui";
+import { Ed, Globe, Icon, initials, Tiles, useGame } from "../ui";
 
 /** The Play tab: today's game, your streak, your friends this week, and the archive. */
 export default function Hub() {
-  const e = useEdition();
+  const e = useGame();
   const nav = useNav();
   useLocal();
   const { session, stats, profile } = useAccount();

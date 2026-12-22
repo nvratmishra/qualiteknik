@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
-import type { Edition, GameState, ReadRec } from "./types";
-import { fixGame, isDone, mix } from "./lib";
+import type { Edition, GameState, ReadRec, Story } from "./types";
+import { fixGame, isDone, keyLine, mix } from "./lib";
 
 /* What the app keeps on the phone.
    "newslens-play" is shared with the web edition at /news (same site), so a game started there carries on here.
@@ -28,6 +28,8 @@ interface AppData {
   synced: Record<string, boolean>;     // runs already sent to the account
   finished: Record<string, string>;    // run -> the day (on this phone) the game was finished
   seenWelcome: boolean;
+  order: "foryou" | "top";             // how the front page sorts the stories
+  alertsV: number;                     // 2: "Big updates" alerts exist (they were "coming soon" before)
 }
 
 function readJSON<T>(key: string, fallback: T): T {
@@ -44,9 +46,18 @@ function writeJSON(key: string, value: unknown) {
 
 let play: PlayData = readJSON<PlayData>(PLAY_KEY, { games: {}, streak: { last: "", n: 0 }, read: {} });
 let app: AppData = readJSON<AppData>(APP_KEY, {
-  motion: "auto", follows: [], alerts: { split: true, reminder: true, breaking: false }, pushOn: false,
-  brief: null, waitlisted: "", synced: {}, finished: {}, seenWelcome: false,
+  motion: "auto", follows: [], alerts: { split: true, reminder: true, breaking: true }, pushOn: false,
+  brief: null, waitlisted: "", synced: {}, finished: {}, seenWelcome: false, order: "foryou", alertsV: 2,
 });
+// "Big breaking stories" used to say "coming soon", so nobody really chose to leave it off: it is now the alert for
+// big updates on what you follow, and starts switched on. The app sends the new setting to the server once (App.tsx).
+export let alertsMigrated = false;
+if (app.alertsV !== 2) {
+  app.alerts = { ...app.alerts, breaking: true };
+  app.alertsV = 2;
+  alertsMigrated = true;
+  try { localStorage.setItem(APP_KEY, JSON.stringify(app)); } catch { /* storage blocked */ }
+}
 play.games = play.games || {};
 play.read = play.read || {};
 play.streak = play.streak || { last: "", n: 0 };
@@ -116,12 +127,15 @@ export function localStreak(todayRun?: string): number {
 
 /* Reading history (kept on this phone; also sent to the account when signed in) ------------------ */
 
-export function rememberRead(e: Edition, sid: string): ReadRec | null {
-  const s = e.stories.find((x) => x.sid === sid);
-  if (!s) return null;
+/** Notes a story as read, with what it looked like then, so next time the app can say what changed. */
+export function rememberRead(e: Edition, s: Story): ReadRec {
   const m = mix(s.articles);
-  const rec: ReadRec = { title: s.title, day: e.run.slice(0, 10), own: m.own, region: m.region, side: m.side };
-  play.read[sid] = rec;
+  const rec: ReadRec = {
+    title: s.title, day: e.run.slice(0, 10), own: m.own, region: m.region, side: m.side,
+    at: new Date().toISOString(), n: s.articles.length, outs: new Set(s.articles.map((a) => a.outlet)).size,
+    cs: [...new Set(s.articles.map((a) => a.country))], key: keyLine(s), w: s.written_at, topic: s.topic, involved: s.involved,
+  };
+  play.read[s.sid] = rec;
   savePlay();
   return rec;
 }
@@ -141,5 +155,6 @@ export function setBrief(b: AppData["brief"]) { app.brief = b; saveApp(); }
 export function setWaitlisted(email: string) { app.waitlisted = email; saveApp(); }
 export function markSynced(run: string) { app.synced = { ...app.synced, [run]: true }; saveApp(); }
 export function setSeenWelcome() { app.seenWelcome = true; saveApp(); }
+export function setOrder(o: AppData["order"]) { app.order = o; saveApp(); }
 export const getApp = () => app;
 export const getPlay = () => play;

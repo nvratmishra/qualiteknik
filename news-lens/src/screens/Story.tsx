@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { blindspot, canon, cname, countries, groupsFor, kind, LENSES, regionColor, SECTION, when } from "../lib";
-import { rememberRead, toggleFollow, useLocal } from "../store";
+import { ago, blindspot, canon, cname, countries, groupsFor, keyLine, kind, LENSES, regionColor, SECTION, topicFollow, whatChanged, when } from "../lib";
+import { getPlay, rememberRead, toggleFollow, useLocal } from "../store";
 import { saveRead } from "../supa";
 import type { Story } from "../types";
-import { Flag, Icon, SourceLine, TopBar, useEdition, useInline } from "../ui";
+import { Flag, Icon, SourceLine, TopBar, useEdition, useGame, useInline } from "../ui";
 import { CoverageMap } from "../coverage";
 
 function Timeline({ s }: { s: Story }) {
@@ -52,22 +52,45 @@ function Analysis({ s }: { s: Story }) {
   return <div className="analysis">{parts.map((p, i) => <section key={i} className={p.check ? "checked" : ""}><h3>{p.title}</h3>{p.nodes}</section>)}</div>;
 }
 
+/** What changed since the reader last opened this story (counted from what it looked like then). */
+function Changed({ s, before }: { s: Story; before: ReturnType<typeof getPlay>["read"][string] | undefined }) {
+  const inline = useInline(s);
+  const c = whatChanged(s, before);
+  if (!c) return null;
+  const now = keyLine(s);
+  return (
+    <section className="card changedbox" aria-label="What changed since you last looked">
+      <p className="label">Since you last looked, {ago(c.at)}</p>
+      <ul>
+        {c.more > 0 && <li><b>{c.more} more article{c.more === 1 ? "" : "s"}</b>{c.moreOut ? ` from ${c.moreOut} more outlet${c.moreOut === 1 ? "" : "s"}` : ""}.</li>}
+        {c.newCs.length > 0 && <li>Newly covering it: {c.newCs.map((k) => <span key={k} className="nobr"><Flag c={k} />{cname(k)} </span>)}</li>}
+        {c.rewritten
+          ? <li>The comparison was written again with the new coverage.{now && now !== c.key ? <> Where they split now: {inline(now, "chg")}</> : null}</li>
+          : <li className="fine">The comparison below is the same; the new articles are at the end of the list.</li>}
+      </ul>
+    </section>
+  );
+}
+
 export default function StoryScreen({ sid }: { sid: string }) {
   const e = useEdition();
+  const game = useGame();
   const { app } = useLocal();
-  const s = e.stories.find((x) => x.sid === sid);
+  // From the latest update when it's there; a game story that has since dropped off the list comes from the edition.
+  const s = e.stories.find((x) => x.sid === sid) || game.stories.find((x) => x.sid === sid);
   const [lens, setLens] = useState("closeness");
   const [picked, setPicked] = useState<string | null>(null);
+  const [before] = useState(() => getPlay().read[sid]);   // as it was before this visit
 
   useEffect(() => {
     if (!s) return;
-    const rec = rememberRead(e, s.sid);
-    if (rec) void saveRead(e.run, s.sid, rec);
+    const rec = rememberRead(e, s);
+    void saveRead(e.run, s.sid, rec);
   }, [e, s]);
 
   if (!s) return (
     <div className="scroll"><TopBar /><div className="pad"><h1 className="hl">That story isn't in this edition.</h1>
-      <p className="fine">Stories change every morning. Today's are on the front page.</p></div></div>
+      <p className="fine">Stories are regrouped every two hours, and this one has dropped off the list. The latest are on the front page.</p></div></div>
   );
 
   const L = LENSES[lens], gs = groupsFor(s, L), groupOf: Record<number, (typeof gs)[number]> = {};
@@ -75,23 +98,26 @@ export default function StoryScreen({ sid }: { sid: string }) {
   const sel = picked !== null ? new Set((gs.find((g) => g.k === picked) || { n: [] as number[] }).n) : null;
   const outletsOf = (n: number[]) => [...new Set(n.map((i) => s.articles[i - 1].outlet))];
   const bs = blindspot(s);
-  const followable = [...new Set(s.involved.map(canon))].slice(0, 6);
+  const followable: [string, string][] = [...new Set(s.involved.map(canon))].slice(0, 6).map((c) => [c, cname(c)]);
+  if (s.topic) followable.push([topicFollow(s.topic), s.topic]);
 
   return (
     <div className={`scroll story${sel ? " picking" : ""}`} data-picked={picked || undefined}>
       <TopBar title="The full picture" />
       <article className="pad">
         <h1 className="hl">{s.title}</h1>
-        <p className="meta">{s.articles.length} articles · {s.outlets} outlets · {countries(s).length} countries</p>
+        <p className="meta">{s.articles.length} articles · {s.outlets} outlets · {countries(s).length} countries{s.topic ? ` · ${s.topic}` : ""}</p>
+        {s.updated_at && <p className="meta">{s.first_seen ? `First seen ${ago(s.first_seen)}` : ""}{s.first_seen ? " · " : ""}last new article {ago(s.updated_at)}{s.written_at ? ` · comparison written ${ago(s.written_at)}` : ""}</p>}
         {followable.length > 0 && (
-          <div className="chips follow-chips" role="group" aria-label="Follow the places in this story">
-            {followable.map((c) => {
+          <div className="chips follow-chips" role="group" aria-label="Follow the places and the topic of this story">
+            {followable.map(([c, label]) => {
               const on = app.follows.includes(c);
               return <button key={c} type="button" className="chip" aria-pressed={on} onClick={() => toggleFollow(c)}>
-                <Flag c={c} />{on ? "Following " : "Follow "}{cname(c)}</button>;
+                <Flag c={c} />{on ? "Following " : "Follow "}{label}</button>;
             })}
           </div>
         )}
+        <Changed s={s} before={before} />
         <SelCtxWrap sel={sel}><Analysis s={s} /></SelCtxWrap>
 
         <section className="card" aria-label="Who covered it">

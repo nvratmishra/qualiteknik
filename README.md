@@ -28,7 +28,8 @@ npm run build
 | `app/globals.css` | Design tokens and the shared "instrument" vocabulary. |
 | `news-lens/` | The News Lens phone app (Vite + React), built into `public/lens` and served at `/lens`. See `news-lens/README.md`. |
 | `android/` | The Google Play wrapper for News Lens (a Trusted Web Activity). |
-| `app/api/lens/daily` | News Lens daily job: archives the edition and sends alerts (Vercel Cron, `vercel.json`). |
+| `app/api/lens/daily` | News Lens daily job: archives the edition and sends the morning alerts (Vercel Cron, `vercel.json`). |
+| `app/api/lens/tick` | News Lens update alerts: the laptop pipeline calls it after each two-hourly `public/news/live.json` goes live. |
 
 ## Design system
 

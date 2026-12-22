@@ -1,6 +1,7 @@
-import type { Edition } from "./types";
+import type { Edition, Live } from "./types";
 
 const CACHE_KEY = "newslens-app-edition";
+const LIVE_KEY = "newslens-app-live";
 
 /** Today's edition: /news/edition.json if the pipeline wrote one, else the data inside the published game page.
  *  The last good copy is kept on the phone, so the app opens offline. */
@@ -69,3 +70,47 @@ function check(x: unknown): Edition {
 }
 
 export const editionDay = (e: Edition) => e.run.slice(0, 10);
+
+/* The two-hourly update of the news (/news/live.json) ------------------------------------------------ */
+
+/** The latest update, or null before the first one exists. The last good copy is kept on the phone. */
+export async function loadLive(): Promise<Live | null> {
+  try {
+    const r = await fetch("/news/live.json", { cache: "no-cache" });
+    if (r.status === 404) return cachedLive();
+    if (!r.ok || !(r.headers.get("content-type") || "").includes("json")) throw new Error(`The update did not load (${r.status}).`);
+    const live = checkLive(await r.json());
+    try { localStorage.setItem(LIVE_KEY, JSON.stringify(live)); } catch { /* storage full: carry on */ }
+    return live;
+  } catch {
+    return cachedLive();
+  }
+}
+
+export function cachedLive(): Live | null {
+  try {
+    const raw = localStorage.getItem(LIVE_KEY);
+    return raw ? checkLive(JSON.parse(raw)) : null;
+  } catch {
+    return null;
+  }
+}
+
+function checkLive(x: unknown): Live {
+  const l = x as Live;
+  if (!l || typeof l.update !== "string" || !Array.isArray(l.stories)) throw new Error("That update is not readable.");
+  l.flags = l.flags || {};
+  l.places = l.places || {};
+  return l;
+}
+
+/** What the news screens show: the morning edition with its stories swapped for the latest update's.
+ *  The game (rounds, its stories) always stays the morning edition's. If the updates have stopped and the
+ *  morning edition is newer, the edition's own stories are shown. */
+export function newsView(e: Edition, live: Live | null): Edition {
+  if (!live || live.stories.length === 0 || e.run > live.update) return e;
+  return {
+    ...e, stories: live.stories, flags: { ...e.flags, ...live.flags }, places: { ...e.places, ...live.places },
+    followed: live.followed || e.followed, live: { update: live.update, updated: live.updated },
+  };
+}

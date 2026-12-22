@@ -1,4 +1,4 @@
-import type { Article, Edition, GameState, Round, Story } from "./types";
+import type { Article, Edition, GameState, ReadRec, Round, Story } from "./types";
 
 /* Words and labels, carried over from the News Lens page ------------------------------------ */
 
@@ -220,12 +220,93 @@ export function followables(e: Edition): { countries: [string, number][]; region
   return { countries: Object.entries(c).sort((a, b) => b[1] - a[1]), regions };
 }
 
-/** Does a story concern a followed place? Countries match the parties involved; regions match a big share of coverage. */
+/* Topics: the pipeline gives every story in the two-hourly updates one of these --------------------------- */
+
+export const TOPICS = ["Conflict", "Politics", "Business", "Tech", "Science", "Health", "Climate", "Disasters", "Crime & justice", "Sport", "Culture"];
+export const topicFollow = (t: string) => "topic:" + t;
+export const isTopicFollow = (f: string) => f.startsWith("topic:");
+/** How a follow reads: "Iran", "Middle East", or the topic's name. */
+export const followLabel = (f: string) => (isTopicFollow(f) ? f.slice(6) : cname(f));
+
+/** Does a story concern something followed? Countries match the parties involved; regions match a big share of
+ *  coverage; topics match the story's topic. */
 export function storyMatches(s: Story, follows: string[]): string | null {
   for (const f of follows) {
+    if (isTopicFollow(f)) { if (s.topic && s.topic === f.slice(6)) return s.topic; continue; }
     if (s.involved.some((k) => canon(k) === canon(f))) return cname(f);
     if (REGION_ORDER.includes(f) && pct(mix(s.articles).region[f] || 0, s.articles.length) >= 25) return f;
     if (new RegExp(`\\b${cname(f).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i").test(s.title)) return cname(f);
   }
   return null;
+}
+
+/* Freshness: what's new, what grew, what changed since the reader last looked ------------------------------- */
+
+/** "12 min ago", "3 hours ago", "yesterday". */
+export function ago(iso?: string, now = Date.now()): string {
+  const t = Date.parse(iso || "");
+  if (isNaN(t)) return "";
+  const min = Math.max(0, Math.round((now - t) / 6e4));
+  if (min < 2) return "just now";
+  if (min < 60) return `${min} min ago`;
+  const h = Math.round(min / 60);
+  if (h < 24) return `${h} hour${h === 1 ? "" : "s"} ago`;
+  return h < 48 ? "yesterday" : `${Math.round(h / 24)} days ago`;
+}
+const hoursSince = (iso?: string, now = Date.now()) => (now - Date.parse(iso || "")) / 36e5;
+/** First seen in the last 6 hours. */
+export const isNew = (s: Story, now = Date.now()) => hoursSince(s.first_seen, now) <= 6;
+/** New articles joined in the last 3 hours. */
+export const isUpdated = (s: Story, now = Date.now()) => hoursSince(s.updated_at, now) <= 3;
+
+export interface Change { more: number; moreOut: number; newCs: string[]; rewritten: boolean; at: string; key: string }
+/** What changed in a story since the reader last opened it; null when nothing worth saying did. */
+export function whatChanged(s: Story, rec?: ReadRec): Change | null {
+  if (!rec || rec.n === undefined || !rec.at) return null;
+  const outs = new Set(s.articles.map((a) => a.outlet)).size;
+  const cs = [...new Set(s.articles.map((a) => a.country))];
+  const newCs = rec.cs ? cs.filter((c) => !rec.cs!.includes(c)) : [];
+  const more = s.articles.length - rec.n;
+  const rewritten = !!(s.written_at && rec.w && Date.parse(s.written_at) > Date.parse(rec.w));
+  if (more < 2 && !rewritten) return null;
+  return { more: Math.max(0, more), moreOut: Math.max(0, outs - (rec.outs ?? outs)), newCs, rewritten, at: rec.at, key: rec.key || "" };
+}
+/** One line for a story card: "12 more articles from 5 more outlets · India and Brazil joined". */
+export function changeLine(c: Change): string {
+  const parts: string[] = [];
+  if (c.more) parts.push(`${c.more} more article${c.more === 1 ? "" : "s"}` + (c.moreOut ? ` from ${c.moreOut} more outlet${c.moreOut === 1 ? "" : "s"}` : ""));
+  if (c.newCs.length) {
+    const names = c.newCs.slice(0, 3).map(cname).concat(c.newCs.length > 3 ? [`${c.newCs.length - 3} more`] : []);
+    parts.push(`${names.length > 1 ? names.slice(0, -1).join(", ") + " and " + names[names.length - 1] : names[0]} joined`);
+  }
+  if (c.rewritten) parts.push("comparison rewritten");
+  return parts.join(" · ");
+}
+
+/* "For you": the same stories, in an order that fits the reader --------------------------------------------- */
+
+export interface Pick { s: Story; why: string | null; score: number; change: Change | null }
+/** Sorts stories for one reader: what they follow first, then topics and places they keep opening, new and changed
+ *  stories up, stories already read (and unchanged since) down. Nothing is hidden; only the order changes. */
+export function forYou(stories: Story[], follows: string[], read: Record<string, ReadRec>, now = Date.now()): Pick[] {
+  const topicW: Record<string, number> = {}, placeW: Record<string, number> = {};
+  Object.values(read || {}).forEach((r) => {
+    const age = (now - Date.parse(r.at || r.day + "T12:00:00")) / 864e5;
+    if (!(age >= 0 && age <= 14)) return;
+    const w = 1 - age / 15;
+    if (r.topic) topicW[r.topic] = (topicW[r.topic] || 0) + w;
+    (r.involved || []).forEach((c) => { placeW[canon(c)] = (placeW[canon(c)] || 0) + w; });
+  });
+  const n = stories.length || 1;
+  return stories.map((s, i) => {
+    const m = storyMatches(s, follows);
+    const tw = s.topic ? Math.min(2, topicW[s.topic] || 0) : 0;
+    const pw = Math.min(2, Math.max(0, ...s.involved.map((c) => placeW[canon(c)] || 0)));
+    const rec = read ? read[s.sid] : undefined;
+    const change = whatChanged(s, rec);
+    const score = 1 - i / n + (m ? 2 : 0) + 0.45 * tw + 0.35 * pw + (isNew(s, now) && !rec ? 0.6 : 0)
+      + (change ? 0.5 : 0) - (rec && !change ? 1.2 : 0);
+    const why = m || (tw >= 0.8 || pw >= 0.8 ? "Like what you read" : null);
+    return { s, why, score, change };
+  }).sort((a, b) => b.score - a.score);
 }

@@ -1,12 +1,12 @@
 import { useState } from "react";
-import { briefText, cname, dayLabel, followables, keyLine, storyMatches } from "../lib";
+import { briefText, cname, dayLabel, followables, isTopicFollow, keyLine, storyMatches, TOPICS, topicFollow } from "../lib";
 import { setAlerts, setBrief, setPushOn, toggleFollow, useLocal } from "../store";
 import { disablePush, enablePush, isIOS, isStandalone, joinBrief, pushSupported, useAccount, useSyncPrefs } from "../supa";
 import { useNav } from "../nav";
 import { APP_URL } from "../config";
 import { Ed, EdFace, Flag, Icon, TopBar, Toggle, useEdition } from "../ui";
 
-/** The Following tab: places to follow, and the alerts that go with them. */
+/** The Following tab: places and topics to follow, and the alerts that go with them. */
 export default function Following() {
   const e = useEdition();
   const nav = useNav();
@@ -18,7 +18,7 @@ export default function Following() {
 
   const { countries, regions } = followables(e);
   const shown = more ? countries : countries.slice(0, 14);
-  const extra = app.follows.filter((f) => !countries.some(([c]) => c === f) && !regions.includes(f));
+  const extra = app.follows.filter((f) => !isTopicFollow(f) && !countries.some(([c]) => c === f) && !regions.includes(f));
   const today = e.stories.map((s) => [s, storyMatches(s, app.follows)] as const).filter(([, m]) => m);
 
   const turnOn = async () => {
@@ -42,7 +42,10 @@ export default function Following() {
     <div className="scroll">
       <header className="mast"><p className="brand">Following</p></header>
       <div className="pad">
-        <p className="dek">Follow the places you care about. Their stories go to the top of your front page, and you can get an alert when the world's press splits over one.</p>
+        <p className="dek">Follow the places and topics you care about. Their stories move up your front page, and you can get an alert when one of them gets a big update.</p>
+
+        <h2 className="sub">Topics</h2>
+        <div className="chips wrap">{TOPICS.map((tp) => chip(topicFollow(tp), tp))}</div>
 
         <h2 className="sub">Countries in the news</h2>
         <div className="chips wrap">{[...extra.map((c) => chip(c, cname(c))), ...shown.map(([c]) => chip(c, cname(c)))]}</div>
@@ -52,11 +55,11 @@ export default function Following() {
 
         {app.follows.length > 0 && (
           <section className="block">
-            <h2>In this edition</h2>
+            <h2>In the news now</h2>
             {today.length ? (
               <ul className="minis">{today.map(([s, m]) => (
                 <li key={s.sid}><button type="button" className="slip mini" onClick={() => nav.push({ name: "story", sid: s.sid })}><span className="tag-follow">{m}</span><span className="hl">{s.title}</span></button></li>))}</ul>
-            ) : <p className="fine">Nothing about the places you follow in this edition.</p>}
+            ) : <p className="fine">Nothing about what you follow in the news right now. Stories are regrouped every two hours.</p>}
           </section>)}
 
         <section className="card alerts">
@@ -64,9 +67,9 @@ export default function Following() {
           {!pushSupported() && isIOS() && !isStandalone()
             ? <p className="fine">On iPhone, alerts work once News Lens is on your Home Screen: tap Share, then Add to Home Screen, then open it from there.</p>
             : !pushSupported() ? <p className="fine">This browser can't show alerts. Chrome on Android, or the installed app, can.</p> : null}
-          <Toggle id="al-split" label="When the world splits" sub="A story about a place you follow gets very different headlines in different countries." on={app.alerts.split} onChange={(v) => setAlerts({ split: v })} />
+          <Toggle id="al-brk" label="Big updates" sub="A story about a place or topic you follow is new and widely covered, or many more outlets pick it up. Two a day at most, never between 10 PM and 7 AM." on={app.alerts.breaking} onChange={(v) => setAlerts({ breaking: v })} />
+          <Toggle id="al-split" label="Morning pick" sub="Once a day: the biggest story about something you follow, and how the world told it." on={app.alerts.split} onChange={(v) => setAlerts({ split: v })} />
           <Toggle id="al-rem" label="Game reminder" sub="Once a day, after the morning edition lands, only if you haven't played." on={app.alerts.reminder} onChange={(v) => setAlerts({ reminder: v })} />
-          <Toggle id="al-brk" label="Big breaking stories" sub="Only when 20 or more outlets pick a story up within an hour. Coming soon." on={app.alerts.breaking} onChange={(v) => setAlerts({ breaking: v })} />
           {pushSupported() && (app.pushOn
             ? <button type="button" className="btn wide" disabled={busy} onClick={turnOff}>Turn alerts off on this phone</button>
             : <button type="button" className="btn primary big" disabled={busy} onClick={turnOn}>Turn on alerts</button>)}
