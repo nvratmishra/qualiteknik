@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { addFriend, inviteLink, leaderboard, refreshStats, removeFriend, saveName, signOut, spendFreeze, useAccount, type Board } from "../supa";
-import { localStreak, setMotion, useLocal, type Motion } from "../store";
+import { localStreak, READ_GOAL, reading, setMotion, useLocal, type Motion } from "../store";
 import { styleFor, useNav } from "../nav";
 import { Ed, Icon, initials, shareOrCopy, TopBar, useEdition } from "../ui";
 
@@ -32,6 +32,7 @@ export function Me() {
   const pctRight = stats && stats.rounds ? Math.round((100 * stats.right) / stats.rounds) : null;
   const yesterday = week[Math.max(0, week.indexOf(today) - 1)];
   const canFreeze = !!stats?.member && stats.freezes_left > 0 && stats.streak === 0 && stats.best > 0;
+  const rd = reading(app.readDays);
 
   return (
     <div className="scroll">
@@ -70,6 +71,19 @@ export function Me() {
             <button type="button" className="btn small" onClick={() => spendFreeze(yesterday).catch((x) => setMsg((x as Error).message))}>
               <Icon name="snow" size={16} /> Use a streak freeze for yesterday ({stats!.freezes_left} left)
             </button>)}
+        </section>
+
+        <section className="streak-card big readstreak" aria-label="Reading streak">
+          <div className="streak-num"><Icon name="book" size={30} /><b>{rd.streak}</b><span>{rd.streak === 1 ? "day" : "days"} of reading in a row</span>{rd.best > 0 && <small>Best: {rd.best}</small>}</div>
+          <p className="fine">{rd.done
+            ? `Today counts: you've opened ${rd.today} stories.`
+            : `Today: ${rd.today} of ${READ_GOAL} stories.`} A day counts when you open {READ_GOAL} different stories{session ? " on this phone" : ""}.</p>
+          <div className="weekdots" aria-label="Days you read 3 stories this week">
+            {week.map((d, i) => {
+              const n = (app.readDays[d] || []).length, on = n >= READ_GOAL;
+              return <span key={d} className={`wd${on ? " on" : n ? " part" : ""}${d === today ? " today" : ""}`}><i>{on ? <Icon name="check" size={14} /> : n ? n : null}</i><small>{WEEK[i]}</small></span>;
+            })}
+          </div>
         </section>
 
         {stats && (

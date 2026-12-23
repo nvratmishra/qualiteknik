@@ -18,6 +18,24 @@ The app checks for a newer update when it opens or comes back to the front, and 
 minutes while open; an update that arrives while someone is reading waits behind a
 "New stories" button.
 
+Since 23 Dec 2026:
+
+- **The list keeps going.** The front page shows the top 10; below them, ranks 11 to 100 load ten at
+  a time as the reader scrolls (`public/news/more.json`, written with `live.json`; ranks past 14 have
+  no written comparison). After every 10 stories comes one card (`src/feed.tsx`): a quick "which
+  country's press wrote this headline?", a blind spot further down the list, a topic or place worth
+  following, or the reading streak. Stories about deaths or injuries never become questions (the
+  game's rule).
+- **Reading streak.** A day counts when the reader opens 3 different stories (on the phone's own
+  calendar; kept on the phone, `readDays` in `src/store.ts`). It shows on the front page, the Me tab
+  and in the list; the phone sends it with its alert settings, and the 8 AM alert mentions a streak
+  that's still going.
+- **Share cards.** Every story has a short link, `/n/<sid>`, that opens it in the app and shows a
+  preview card in chats, and two pictures drawn by the site from the latest update:
+  `/n/<sid>/card.png` (1200 x 630, the link preview) and `/n/<sid>/post.png` (1080 x 1350, to post
+  on Instagram or a WhatsApp status). The app's Share sheet offers both. See `../lib/lens/share.tsx`;
+  its fonts (the app's own three, SIL Open Font License) are in `../lib/lens/fonts`.
+
 ## Build
 
 ```bash
@@ -44,7 +62,8 @@ test a build through the site (`npm run dev` at the repo root) or on a Vercel pr
 | `scripts/make_icons.py` | Draws the icons, the share card and the Android launcher icons |
 | `../app/api/lens/daily` | The daily server job (archive copy, re-scoring, the morning alert), run by Vercel Cron |
 | `../app/api/lens/tick` | Alerts for big updates on followed stories; the pipeline calls it after each update goes live |
-| `../lib/lens/` | The server side of both: `daily.ts`, `updates.ts`, and `push.ts` (what they share) |
+| `../lib/lens/` | The server side of both: `daily.ts`, `updates.ts`, and `push.ts` (what they share); `share.tsx`, the share pictures |
+| `../app/n/[sid]` | The share link (`/n/<sid>`) and its pictures (`card.png`, `post.png`) |
 | `../supabase/migrations/2026121800*`, `20261222*` | The `lens_*` tables and functions; `lens_updates` and `lens_alerts` for the update alerts |
 
 ## Settings that live outside the code

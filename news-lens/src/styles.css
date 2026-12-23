@@ -569,7 +569,7 @@ h1, h2, h3, p { margin: 0; }
 .gb-text b { font-size: 1.02rem; font-weight: 800; letter-spacing: -.01em; }
 .gb-text small { font-size: .8rem; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .gb-go { flex: none; padding: 9px 16px; border-radius: 999px; background: var(--ink); color: #fff; font-weight: 800; font-size: .92rem; }
-.today { padding-bottom: calc(var(--tabbar) + 12px); }
+.scroll.today { padding-bottom: calc(var(--tabbar) + 12px); }
 .chip.topicchip { border-color: var(--g); }
 .chip.topicchip[aria-pressed="true"] { background: var(--g); border-color: var(--g); color: #fff; }
 /* the spinning globe */
@@ -644,6 +644,64 @@ h1, h2, h3, p { margin: 0; }
 .endgrid .btn { width: 100%; white-space: nowrap; padding-inline: 10px; }
 .endgrid .btn:last-child:nth-child(odd) { grid-column: 1 / -1; }
 .nocomp { background: color-mix(in srgb, var(--marker) 25%, var(--sheet)); display: flex; flex-direction: column; gap: 8px; }
+
+/* 23 Dec 2026, round three: cards mixed into the list, the reading streak, sharing */
+.readline { display: inline-flex; align-items: center; gap: 8px; align-self: flex-start; max-width: 100%; margin: 2px 0 4px; padding: 6px 12px 6px 10px;
+  border: 1.5px solid var(--edge); border-radius: 999px; background: var(--sheet); color: var(--ink); font-size: .84rem; line-height: 1.25; text-align: left; }
+.readline b { font-weight: 800; }
+.rdots { display: inline-flex; gap: 4px; flex: none; }
+.rdots i { width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid var(--edge); background: var(--sheet); }
+.rdots i.on { background: var(--ok); }
+.rdots.big i { width: 18px; height: 18px; border-width: 2px; }
+.feedcard { margin: 2px 0; }
+.block > .feedcard { margin-top: 16px; }
+.feedcard p { margin: 0; }
+.feedcard.quick { background: color-mix(in srgb, var(--a2) 12%, var(--sheet)); }
+.qhead { margin: 0; padding-left: 12px; border-left: 4px solid var(--ink); font-family: var(--serif); font-size: 1.22rem; font-weight: 600; line-height: 1.25; }
+.qhead::before { content: "\201C"; }
+.qhead::after { content: "\201D"; }
+.qopts { display: flex; flex-direction: column; gap: 8px; }
+.qopt { display: flex; align-items: center; gap: 8px; min-height: 46px; padding: 8px 12px; border: var(--line); border-radius: 12px; background: var(--sheet);
+  color: var(--ink); font-weight: 700; font-size: .98rem; text-align: left; box-shadow: 3px 3px 0 var(--edge); }
+.qopt:not(:disabled):active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--edge); }
+.qopt:disabled { cursor: default; }
+.qopt.right { background: var(--ok-bg); border-color: var(--ok); }
+.qopt.wrong { background: var(--bad-bg); border-color: var(--bad); }
+.qopt.dim { opacity: .55; }
+.qopt svg { margin-left: auto; color: var(--ok); }
+.qres { display: flex; flex-direction: column; gap: 2px; animation: pillin .3s cubic-bezier(.2, 0, 0, 1); }
+.feedcard.blind { width: 100%; text-align: left; color: var(--ink); }
+.feedcard.blind .bs { font-size: .72rem; }
+.feedcard.blind .bshead { font-weight: 800; font-size: 1.12rem; line-height: 1.2; }
+.bsrow { display: flex; align-items: center; gap: 10px; }
+.bsrow .hl { font-family: var(--serif); font-weight: 700; font-size: 1.08rem; line-height: 1.2; }
+.feedcard .go { display: inline-flex; align-items: center; gap: 4px; font-weight: 800; }
+.followcard .row2 { display: flex; flex-wrap: wrap; gap: 10px; }
+.followcard .done { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: var(--ok); font-weight: 700; }
+.followcard .done .linkish { color: var(--ink); }
+.streaknudge { background: color-mix(in srgb, var(--marker) 40%, var(--sheet)); }
+.streaknudge.done { background: var(--ok-bg); }
+.streakrow { display: flex; align-items: center; gap: 12px; }
+.nextup { flex-direction: column; align-items: flex-start; gap: 0; min-height: 56px; padding: 8px 16px; text-align: left; }
+.nextup .t { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 500; font-size: .88rem; opacity: .9; }
+.streakhit { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; padding: 10px 12px; border: var(--line); border-radius: 14px; background: var(--ok-bg);
+  box-shadow: 3px 3px 0 var(--edge); animation: pillin .35s cubic-bezier(.2, 0, 0, 1); }
+.sharerow { align-self: flex-start; margin: 2px 0 12px; }
+.sharesheet { display: flex; flex-direction: column; gap: 12px; }
+.sharepic { display: flex; align-items: center; justify-content: center; min-height: 140px; }
+.sharepic img { display: block; width: auto; max-width: 100%; max-height: 40dvh; border: var(--line); border-radius: 12px; box-shadow: var(--shadow); }
+.sharebtns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.sharebtns .btn { width: 100%; }
+.sharebtns .btn.primary { grid-column: 1 / -1; }
+.scroll > .readline { margin-left: 18px; margin-right: 18px; max-width: calc(100% - 36px); }
+@media (max-width: 359px) {
+  .sharebtns { grid-template-columns: 1fr; }
+  .gamebar.mini .gamebar-in { width: 58px; height: 58px; }
+  .gamebar.mini .globe { width: 73px; }
+}
+.streak-card.readstreak { background: var(--sheet); }
+.readstreak .streak-num svg { color: var(--ok); }
+.wd.part i { background: color-mix(in srgb, var(--ok) 22%, var(--sheet)); color: var(--ink); font-weight: 800; font-size: .85rem; }
 
 @media (prefers-reduced-motion: reduce) {
   .gamebar-in, .gamebar-in .gb-text, .gamebar-in .gb-go { transition: none !important; }

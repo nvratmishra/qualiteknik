@@ -1,6 +1,11 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // News Lens share pictures (app/n/[sid]/[file]) read their fonts from lib/lens/fonts when they run.
+  outputFileTracingIncludes: {
+    "/n/[sid]/[file]": ["./lib/lens/fonts/*.woff"],
+    "/n/**": ["./lib/lens/fonts/*.woff"],
+  },
   async headers() {
     return [
       {

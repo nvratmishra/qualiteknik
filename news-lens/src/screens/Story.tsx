@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { ago, blindspot, canon, cname, countries, groupsFor, keyLine, kind, LENSES, mainCountry, regionColor, SECTION, topicFollow, whatChanged, when } from "../lib";
-import { getPlay, rememberRead, toggleFollow, useLocal } from "../store";
-import { saveRead } from "../supa";
+import { getApp, getPlay, noteDailyRead, reading, rememberRead, toggleFollow, useLocal } from "../store";
+import { savePush, saveRead } from "../supa";
 import type { Story } from "../types";
-import { Flag, Genre, Icon, RankBadge, SourceLine, TopBar, useEdition, useGame, useInline, useUpdates } from "../ui";
+import { Flag, Genre, Icon, RankBadge, SourceLine, TopBar, useEdition, useGame, useInline, useSheet, useUpdates } from "../ui";
 import { CoverageMap } from "../coverage";
+import { ReadDots } from "../feed";
+import { ShareSheet } from "../share";
 
 function Timeline({ s }: { s: Story }) {
   const dated = s.articles.map((a) => ({ a, t: Date.parse(a.published || "") })).filter((x) => !isNaN(x.t)).sort((x, y) => x.t - y.t);
@@ -82,11 +84,18 @@ export default function StoryScreen({ sid }: { sid: string }) {
   const [lens, setLens] = useState("closeness");
   const [picked, setPicked] = useState<string | null>(null);
   const [before] = useState(() => getPlay().read[sid]);   // as it was before this visit
+  const [hit, setHit] = useState<number | null>(null);     // this opening made today count for the reading streak
+  const sheet = useSheet();
 
   useEffect(() => {
     if (!s) return;
     const rec = rememberRead(e, s);
     void saveRead(e.run, s.sid, rec);
+    const r = noteDailyRead(s.sid);
+    if (r.reached) {
+      setHit(reading().streak);
+      if (getApp().pushOn) void savePush().catch(() => undefined);   // so the morning alert knows
+    }
   }, [e, s]);
 
   if (!s) return (
@@ -102,10 +111,16 @@ export default function StoryScreen({ sid }: { sid: string }) {
   const followable: [string, string][] = [...new Set(s.involved.map(canon))].slice(0, 6).map((c) => [c, cname(c)]);
   if (s.topic) followable.push([topicFollow(s.topic), s.topic]);
 
+  const share = () => sheet(<ShareSheet s={s} update={e.live?.update} />);
+
   return (
     <div className={`scroll story${sel ? " picking" : ""}`} data-picked={picked || undefined}>
-      <TopBar title="The full picture" />
+      <TopBar title="The full picture" right={
+        <button type="button" className="iconbtn" aria-label="Share this story" data-tip="Share this story: a picture and a link" onClick={share}><Icon name="share" /></button>} />
       <article className="pad">
+        {hit !== null && (
+          <p className="streakhit" role="status"><ReadDots n={3} /><span><b>3 stories today.</b> Your reading streak: {hit} {hit === 1 ? "day" : "days"}.</span></p>
+        )}
         {(s.rank || s.topic) && <div className="story-tags">{s.rank && <RankBadge n={s.rank} c={mainCountry(s)} />}<Genre t={s.topic} big /></div>}
         <h1 className="hl">{s.title}</h1>
         <p className="meta">{s.articles.length} articles · {s.outlets} news sources · {countries(s).length} countries</p>
@@ -120,6 +135,8 @@ export default function StoryScreen({ sid }: { sid: string }) {
             })}
           </div>
         )}
+        <button type="button" className="btn small sharerow" onClick={share} data-tip="A picture of how the world told it, and a link that opens this story">
+          <Icon name="share" size={17} /> Share how the world told it</button>
         <Changed s={s} before={before} />
         {s.body
           ? <SelCtxWrap sel={sel}><Analysis s={s} /></SelCtxWrap>

@@ -1,11 +1,12 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ago, ageInDays, accent, changeLine, countries, dayLabel, forYou, isDone, isNew, isUpdated, keyLine, mainCountry, NEWS_LIMIT, pic, storyMatches, topicColor, total, type Change } from "../lib";
-import { gameFor, localStreak, setOrder, useLocal } from "../store";
+import { gameFor, localStreak, READ_GOAL, reading, setOrder, useLocal } from "../store";
 import { useAccount } from "../supa";
 import { useNav } from "../nav";
 import type { Story } from "../types";
 import { Genre, Globe, Icon, RankBadge, useEdition, useGame, useInline, useUpdates } from "../ui";
 import { Coverage, CoverageKey } from "../coverage";
+import { FeedCard, planFeed, ReadDots } from "../feed";
 
 const EMPTY: Story = { id: "", sid: "", title: "", body: "", articles: [], involved: [], regions: [], outlets: 0 };
 // Opened straight onto a story or a sign-in link: don't put the introduction in the way.
@@ -125,6 +126,16 @@ export default function Today() {
   const showNew = () => { apply(); top.current?.scrollIntoView({ behavior: "smooth", block: "start" }); };
   const tail = tailAll.filter((s) => (!cat || s.topic === cat) && matches(s));
   const tailShown = tail.slice(0, limit);
+  // Cards mixed into the list, one after every 10 stories. Planned once per list, so nothing moves while scrolling.
+  const topShown = lead ? [lead, ...rest] : rest;
+  const planKey = [cat, q, ...topShown.map((s) => s.sid), "|", ...tail.map((s) => s.sid)].join(",");
+  const slots = useMemo(() => (q ? [] : planFeed(topShown, tail, app.follows, all.flags)), [planKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [dropped, setDropped] = useState<Record<number, true>>({});
+  const nextUp = [...topShown, ...tail].filter((s) => !play.read[s.sid]).sort((a, b) => (a.rank || 999) - (b.rank || 999))[0];
+  const slotAt = (k: number) => (slots[k] && !dropped[k]
+    ? <FeedCard key={`slot${k}`} slot={slots[k]} next={nextUp} open={open} dismiss={() => setDropped((d) => ({ ...d, [k]: true }))} />
+    : null);
+  const rd = reading();
   const atEnd = moreDone && limit >= tail.length;
   const moreFailed = moreDone && !more; // offline, or the file couldn't be read: say so rather than "that's everything"
   const game = useGame(), gameFin = game.rounds.length > 0 && isDone(gameFor(game), game.rounds);
@@ -172,6 +183,14 @@ export default function Today() {
         {(updated ? new Date(updated) : new Date(day + "T12:00:00")).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" })}
         {updated && <> · updated {ago(updated)} · new every two hours</>}
       </p>
+      <button type="button" className="readline" onClick={() => nav.switchTab("me")} data-tip="Your reading streak: open 3 different stories a day">
+        <ReadDots n={Math.min(rd.today, READ_GOAL)} />
+        <span>{rd.done
+          ? <><b>{rd.today} read today</b> · {rd.streak}-day reading streak</>
+          : rd.streak
+            ? <><b>{rd.today} of {READ_GOAL} today</b> · keep your {rd.streak}-day reading streak</>
+            : <><b>{rd.today} of {READ_GOAL} today</b> · read {READ_GOAL} a day for a reading streak</>}</span>
+      </button>
 
       {cats.length > 1 && (
         <div className="cats" role="group" aria-label="Show stories about">
@@ -222,15 +241,17 @@ export default function Today() {
             <StoryCard key={s.sid} s={s} n={rankOf(e, s)} tag={(order === "foryou" ? why : storyMatches(s, app.follows)) || undefined} change={change} onOpen={() => open(s)} />
           )) : <p className="fine">{lead ? (cat ? `No other ${cat} story in the top 10. More below.` : "That's the only one.") : cat ? `No ${cat} story in the top 10. Keep going below.` : "No story in the top 10 matches."}</p>}
         </div>
+        {slotAt(0)}
       </section>
 
       <section className="block keepgoing">
         <div className="row-head"><h2>Keep going</h2><p className="label">{tail.length ? `Ranked 11 to ${Math.max(...tail.map((s) => s.rank || 0), 11)}` : ""}</p></div>
         <p className="fine">Every other story the world's press is covering right now, still in rank order. Past number 14 there's no written comparison yet, but you can still see who covered each one, from where, and how.</p>
         <div className="slips">
-          {tailShown.map((s) => (
-            <StoryCard key={s.sid} s={s} n={s.rank || 0} tag={storyMatches(s, app.follows) || undefined} onOpen={() => open(s)} />
-          ))}
+          {tailShown.map((s, i) => [
+            <StoryCard key={s.sid} s={s} n={s.rank || 0} tag={storyMatches(s, app.follows) || undefined} onOpen={() => open(s)} />,
+            (i + 1) % 10 === 0 && i + 1 < tail.length ? slotAt((i + 1) / 10) : null,
+          ])}
         </div>
         <div ref={sentinel} className="sentinel" aria-hidden="true" />
         {!atEnd && <p className="fine loadingmore">{more || moreDone ? "Loading more stories…" : "Scroll for more stories…"}</p>}

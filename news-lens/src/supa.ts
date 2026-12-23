@@ -3,7 +3,7 @@ import { useEffect, useSyncExternalStore } from "react";
 import { APP_URL, SUPABASE_KEY, SUPABASE_URL, VAPID_PUBLIC_KEY } from "./config";
 import type { Edition, GameState, ReadRec } from "./types";
 import { score, total } from "./lib";
-import { getApp, getPlay, markSynced } from "./store";
+import { getApp, getPlay, markSynced, readingForAlerts } from "./store";
 
 export const sb = createClient(SUPABASE_URL, SUPABASE_KEY, {
   auth: { flowType: "pkce", persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: "newslens-auth" },
@@ -237,7 +237,8 @@ export async function savePush(sub?: PushSubscription | null) {
   const app = getApp();
   const { error } = await sb.rpc("lens_push_save", {
     p_endpoint: j.endpoint, p_p256dh: j.keys?.p256dh, p_auth: j.keys?.auth,
-    p_prefs: app.alerts, p_follows: app.follows, p_tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    // The reading streak rides along with the alert switches, so the morning alert can mention it.
+    p_prefs: { ...app.alerts, read: readingForAlerts() }, p_follows: app.follows, p_tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
   });
   if (error) throw error;
 }

@@ -5,7 +5,9 @@
  *     the database uses to score games (lens_rescore re-checks games played before the copy arrived).
  *  2. Sends each phone that allowed alerts at most one alert a day: a story about a place or topic it follows
  *     (from the latest two-hourly update when there is one), or else the game reminder (only to readers who haven't
- *     played it yet). Alerts for big updates during the day are sent by updates.ts (/api/lens/tick).
+ *     played it yet), or else, for a reading streak that's still going, a nudge to keep it. When a reading streak
+ *     is going (3 stories a day; the app sends it with the alert settings), the alert says so.
+ *     Alerts for big updates during the day are sent by updates.ts (/api/lens/tick).
  *
  * Settings (Vercel > Project > Settings > Environment Variables):
  *   SUPABASE_DB_URL          already set for the pothole fleet (same Supabase project)
@@ -51,6 +53,23 @@ export async function fetchEdition(origin: string): Promise<Edition> {
 
 const vancouverToday = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Vancouver", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
 
+/** A date (YYYY-MM-DD) on a phone's own calendar; Vancouver when its time zone is unknown. */
+function phoneDay(tz: string | null | undefined, at: Date): string {
+  for (const zone of [tz || "", "America/Vancouver"]) {
+    if (!zone) continue;
+    try { return new Intl.DateTimeFormat("en-CA", { timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit" }).format(at); }
+    catch { /* not a real time zone: try the next */ }
+  }
+  return at.toISOString().slice(0, 10);
+}
+
+/** A reading streak still going this morning: its length when the last day that counted was yesterday (on the
+ *  phone's calendar), else 0. The app sends { n, last } with the alert settings each time a day counts. */
+export function liveStreak(read: { n?: number; last?: string } | undefined, tz: string | null | undefined, now = new Date()): number {
+  if (!read || !read.n || !read.last) return 0;
+  return read.last === phoneDay(tz, new Date(now.getTime() - 864e5)) ? Math.min(read.n, 3650) : 0;
+}
+
 export async function runDaily(origin: string) {
   const sql = db();
   const e = await fetchEdition(origin);
@@ -78,23 +97,28 @@ export async function runDaily(origin: string) {
   // Stories about followed places and topics come from the latest two-hourly update when there is one (fresher).
   const live = await fetchLive(origin).catch(() => null);
   const pool = live && live.stories.length ? live.stories : e.stories;
-  const subs = await sql`select p.endpoint, p.p256dh, p.auth, p.user_id, p.prefs, p.follows,
+  const subs = await sql`select p.endpoint, p.p256dh, p.auth, p.user_id, p.prefs, p.follows, p.tz,
       exists (select 1 from lens_plays pl where pl.user_id = p.user_id and pl.run = ${e.run}) as played
     from lens_push p where p.last_daily is distinct from ${today}::date and p.failures < 5`;
   const byCoverage = pool.slice().sort((a, b) => b.articles.length - a.articles.length);
 
   for (const s of subs) {
-    const prefs = (s.prefs || {}) as { split?: boolean; reminder?: boolean };
+    const prefs = (s.prefs || {}) as { split?: boolean; reminder?: boolean; read?: { n?: number; last?: string } };
     const follows = (s.follows || []) as string[];
+    const streak = liveStreak(prefs.read, s.tz as string | null);
+    const keep = streak >= 2 ? `Read 3 stories today to make your reading streak ${streak + 1} days.` : "";
     let msg: { title: string; body: string; url: string; tag: string } | null = null;
     if (prefs.split !== false && follows.length) {
       for (const st of byCoverage) {
         const m = storyMatches(st, follows);
-        if (m) { msg = { title: `${m}: how the world told it`, body: st.title, url: `/lens#/story/${st.sid}`, tag: `story-${e.run}` }; break; }
+        if (m) { msg = { title: `${m}: how the world told it`, body: keep ? `${st.title}\n${keep}` : st.title, url: `/lens#/story/${st.sid}`, tag: `story-${e.run}` }; break; }
       }
     }
     if (!msg && prefs.reminder !== false && (e.rounds || []).length && !s.played) {
-      msg = { title: "Today's game is ready", body: "Five real headlines, source hidden. Ed is tapping his pen.", url: "/lens#/play", tag: `game-${e.run}` };
+      msg = { title: "Today's game is ready", body: `Five real headlines, source hidden. Ed is tapping his pen.${keep ? ` ${keep}` : ""}`, url: "/lens#/play", tag: `game-${e.run}` };
+    }
+    if (!msg && prefs.reminder !== false && streak >= 2 && pool.length) {
+      msg = { title: `Your reading streak: ${streak} days`, body: `${keep} Top story right now: ${pool[0].title}`, url: "/lens#/", tag: `read-${today}` };
     }
     if (!msg) { out.skipped++; continue; }
     const res = await sendAlert(s as never, msg, 6);

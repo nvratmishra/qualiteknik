@@ -30,7 +30,11 @@ interface AppData {
   seenWelcome: boolean;
   order: "foryou" | "top";             // how the front page sorts the stories
   alertsV: number;                     // 2: "Big updates" alerts exist (they were "coming soon" before)
+  readDays: Record<string, string[]>;  // the reading streak: day on this phone -> stories opened that day (since 23 Dec 2026)
+  readDaysV: number;                   // 1: readDays was started from the reading history already on the phone
+  quick: Record<string, QuickAnswer>;  // "Which country's press wrote this?" cards in the news list: the reader's answers
 }
+export interface QuickAnswer { pick: string; right: boolean; day: string }
 
 function readJSON<T>(key: string, fallback: T): T {
   try {
@@ -48,6 +52,7 @@ let play: PlayData = readJSON<PlayData>(PLAY_KEY, { games: {}, streak: { last: "
 let app: AppData = readJSON<AppData>(APP_KEY, {
   motion: "auto", follows: [], alerts: { split: true, reminder: true, breaking: true }, pushOn: false,
   brief: null, waitlisted: "", synced: {}, finished: {}, seenWelcome: false, order: "foryou", alertsV: 2,
+  readDays: {}, readDaysV: 0, quick: {},
 });
 // "Big breaking stories" used to say "coming soon", so nobody really chose to leave it off: it is now the alert for
 // big updates on what you follow, and starts switched on. The app sends the new setting to the server once (App.tsx).
@@ -61,6 +66,21 @@ if (app.alertsV !== 2) {
 play.games = play.games || {};
 play.read = play.read || {};
 play.streak = play.streak || { last: "", n: 0 };
+app.readDays = app.readDays || {};
+app.quick = app.quick || {};
+// The reading streak starts from what's already on the phone: each story's last opening counts on its day.
+if (app.readDaysV !== 1) {
+  const days: Record<string, string[]> = { ...app.readDays };
+  for (const [sid, r] of Object.entries(play.read)) {
+    const t = r.at ? new Date(r.at) : null;
+    if (!t || isNaN(+t)) continue;
+    const d = dayKey(t);
+    if (!(days[d] || []).includes(sid)) days[d] = [...(days[d] || []), sid];
+  }
+  app.readDays = days;
+  app.readDaysV = 1;
+  try { localStorage.setItem(APP_KEY, JSON.stringify(app)); } catch { /* storage blocked */ }
+}
 
 let version = 0;
 const listeners = new Set<() => void>();
@@ -140,6 +160,65 @@ export function rememberRead(e: Edition, s: Story): ReadRec {
   return rec;
 }
 export function forgetReads() { play.read = {}; writeJSON(PLAY_KEY, { ...readJSON<PlayData>(PLAY_KEY, play), read: {} }); emit(); }
+
+/* The reading streak: a day counts when 3 different stories were opened on it (on this phone's calendar) ---- */
+
+export const READ_GOAL = 3;
+function pad2(n: number) { return String(n).padStart(2, "0"); }   // a function, not a const: used while the store starts up
+/** A day on this phone's calendar, as YYYY-MM-DD. */
+export function dayKey(d = new Date()): string { return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; }
+export function shiftDay(day: string, n: number): string {
+  const d = new Date(day + "T12:00:00");
+  d.setDate(d.getDate() + n);
+  return dayKey(d);
+}
+
+/** Counts a story opened today. `reached` is true on the opening that makes today count for the streak. */
+export function noteDailyRead(sid: string): { count: number; reached: boolean } {
+  const today = dayKey(), list = app.readDays[today] || [];
+  if (list.includes(sid)) return { count: list.length, reached: false };
+  const days: Record<string, string[]> = { ...app.readDays, [today]: [...list, sid] };
+  const oldest = shiftDay(today, -70);
+  for (const k of Object.keys(days)) if (k < oldest) delete days[k];
+  app.readDays = days;
+  saveApp();
+  return { count: list.length + 1, reached: list.length + 1 === READ_GOAL };
+}
+
+export interface Reading {
+  today: number;      // stories opened today
+  streak: number;     // days in a row with 3 or more, up to today (or yesterday, while today is still open)
+  best: number;
+  last: string;       // the last day that counted
+  done: boolean;      // today counts already
+}
+export function reading(days: Record<string, string[]> = app.readDays, now = new Date()): Reading {
+  const today = dayKey(now), hit = (d: string) => (days[d] || []).length >= READ_GOAL;
+  const n = (days[today] || []).length;
+  let streak = 0;
+  for (let d = hit(today) ? today : shiftDay(today, -1); hit(d); d = shiftDay(d, -1)) streak++;
+  let best = 0, run = 0, prev = "";
+  const counted = Object.keys(days).filter(hit).sort();
+  for (const d of counted) { run = prev && shiftDay(prev, 1) === d ? run + 1 : 1; best = Math.max(best, run); prev = d; }
+  return { today: n, streak, best: Math.max(best, streak), last: counted[counted.length - 1] || "", done: n >= READ_GOAL };
+}
+
+/** What the server needs for the morning alert: the streak, and the last day that counted (this phone's calendar). */
+export function readingForAlerts() {
+  const r = reading();
+  return { n: r.streak, last: r.last, today: r.today, day: dayKey() };
+}
+
+/* "Which country's press wrote this?" cards ---------------------------------------------------------------- */
+
+export function answerQuick(key: string, pick: string, right: boolean) {
+  const today = dayKey(), keep = shiftDay(today, -14);
+  const quick: Record<string, QuickAnswer> = {};
+  for (const [k, a] of Object.entries(app.quick || {})) if (a.day >= keep) quick[k] = a;
+  quick[key] = { pick, right, day: today };
+  app.quick = quick;
+  saveApp();
+}
 
 /* App settings ----------------------------------------------------------------------------------- */
 
