@@ -1,6 +1,6 @@
 import { createContext, Fragment, useContext, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Article, Edition, Live, Round, Story } from "./types";
-import { cname, countries, kind, mix, pct, safeUrl, SANCTION_NOTE, SHORT } from "./lib";
+import { canon, cname, countries, kind, mix, pct, safeUrl, SANCTION_NOTE, SHORT, topicColor } from "./lib";
 import { useNav } from "./nav";
 
 /* The edition everyone is reading (today's, or one from the archive) ------------------------------------ */
@@ -79,6 +79,117 @@ export function Globe({ size }: { size?: number }) {
       <circle className="shade" cx="50" cy="50" r="46" fill={`url(#gs${id})`} /><circle className="rim" cx="50" cy="50" r="46" />
     </svg>
   );
+}
+
+/** A story's rank, as a round badge filled with the flag of the country the story is most about. */
+export function RankBadge({ n, c, big }: { n: number; c?: string | null; big?: boolean }) {
+  const e = useContext(EditionCtx);
+  const key = c && e ? [c, canon(c), cname(c)].find((k) => e.flags[k]) : undefined;
+  return (
+    <span className={`rank${key ? " flagged " + fslug(key) : ""}${big ? " big" : ""}`}
+      data-tip={`Number ${n} right now${key ? `. The flag: ${cname(key)}, the country this story is most about` : ""}`}>
+      <b>{n}</b>
+    </span>
+  );
+}
+
+/** The story's genre, in its own colour. */
+export function Genre({ t, big }: { t?: string; big?: boolean }) {
+  if (!t) return null;
+  return <span className={`genre${big ? " big" : ""}`} style={{ ["--g" as string]: topicColor(t) }}>{t}</span>;
+}
+
+/* The spinning globe of Spin the Globe. The world map is a flat strip that slides behind a round window with
+   light and shade on top; one full turn is 200 units (the 280-unit map scaled by .5556, plus the Pacific).
+   Give it a target [lon, lat] and it spins two turns and settles with that place in the middle, then drops a pin. */
+const TURN = 200, K = 0.5556, IDLE_MS = 16000;
+const reducedMotion = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+export function SpinGlobe({ size = 170, target, label }: { size?: number; target?: [number, number] | null; label?: string }) {
+  const id = useId().replace(/:/g, "");
+  const born = useRef(performance.now());
+  const [x, setX] = useState<number | null>(null);    // null: idle spin (CSS); a number: held at that offset
+  const [moving, setMoving] = useState(false);
+  const [pinned, setPinned] = useState(false);
+  const lon = target ? target[0] : null, lat = target ? target[1] : null;
+  useEffect(() => {
+    if (lon === null) { setX(null); setPinned(false); return; }
+    const centre = 50 - (lon + 130) * K;
+    if (reducedMotion()) { setX(centre); setPinned(true); return; }
+    // Start from where the idle spin is right now, so the turn begins without a jump.
+    const now = -TURN * (((performance.now() - born.current) % IDLE_MS) / IDLE_MS);
+    let to = centre;
+    while (to > now - 2 * TURN) to -= TURN;
+    setPinned(false); setMoving(false); setX(now);
+    const a = requestAnimationFrame(() => requestAnimationFrame(() => { setMoving(true); setX(to); }));
+    const b = window.setTimeout(() => { setMoving(false); setX(centre); setPinned(true); }, 1750);
+    return () => { cancelAnimationFrame(a); clearTimeout(b); };
+  }, [lon, lat]);
+  const pinY = lat === null ? 50 : 14 + (75 - lat) * K;
+  const style = x === null ? undefined : { transform: `translateX(${x}px)`, transition: moving ? "transform 1.7s cubic-bezier(.12,.72,.18,1)" : "none", animation: "none" };
+  return (
+    <svg className={`globe spinglobe${moving ? " moving" : ""}`} viewBox="-8 -8 116 122" style={{ width: size }} role={label ? "img" : undefined}
+      aria-label={label} aria-hidden={label ? undefined : true}>
+      <defs>
+        <clipPath id={`sc${id}`}><circle cx="50" cy="50" r="46" /></clipPath>
+        <radialGradient id={`ss${id}`} cx="34%" cy="30%" r="75%"><stop offset="0" stopColor="#fff" stopOpacity=".55" /><stop offset=".45" stopColor="#fff" stopOpacity="0" /><stop offset="1" stopColor="#140a46" stopOpacity=".46" /></radialGradient>
+      </defs>
+      <ellipse className="cast" cx="56" cy="108" rx="30" ry="5" opacity=".28" />
+      <line className="axis" x1="50" y1="-6" x2="50" y2="4" /><line className="axis" x1="50" y1="96" x2="50" y2="106" />
+      <circle className="ocean" cx="50" cy="50" r="46" />
+      <g clipPath={`url(#sc${id})`}><g className="lands" style={style}>
+        {[-1, 0, 1, 2, 3, 4].map((k) => <use key={k} href="#land" transform={`translate(${k * TURN} 14) scale(${K})`} />)}
+      </g></g>
+      <circle className="shade" cx="50" cy="50" r="46" fill={`url(#ss${id})`} /><circle className="rim" cx="50" cy="50" r="46" />
+      {pinned && <g className="pin" transform={`translate(50 ${pinY.toFixed(1)})`}><g className="pin-in">
+        <circle className="halo" r="5" /><path d="M0 0c-4-6-6-9-6-12a6 6 0 0 1 12 0c0 3-2 6-6 12z" /><circle className="dot" cy="-12" r="2.2" />
+      </g></g>}
+    </svg>
+  );
+}
+
+/** Tooltips for every link and button that has one (data-tip), and for every outside link (where it goes).
+ *  Only on screens with a mouse or trackpad; phones show nothing on hover. */
+export function TipLayer() {
+  const [tip, setTip] = useState<{ text: string; x: number; y: number; below: boolean } | null>(null);
+  useEffect(() => {
+    if (typeof matchMedia !== "function" || !matchMedia("(hover: hover)").matches) return;
+    let cur: Element | null = null;
+    const textFor = (el: Element): string => {
+      const t = el.getAttribute("data-tip");
+      if (t) return t;
+      if (el instanceof HTMLAnchorElement && el.href) {
+        try {
+          const u = new URL(el.href);
+          return u.origin === location.origin ? "" : `Opens ${u.hostname.replace(/^www\./, "")} in a new tab`;
+        } catch { return ""; }
+      }
+      return "";
+    };
+    const over = (ev: Event) => {
+      const el = ev.target instanceof Element ? ev.target.closest("[data-tip], a[href]") : null;
+      if (el === cur) return;
+      cur = el;
+      const text = el ? textFor(el) : "";
+      if (!el || !text) { setTip(null); return; }
+      const r = el.getBoundingClientRect(), below = r.top < 70;
+      setTip({ text, x: Math.min(innerWidth - 16, Math.max(16, r.left + r.width / 2)), y: below ? r.bottom + 8 : r.top - 8, below });
+    };
+    const hide = () => { cur = null; setTip(null); };
+    document.addEventListener("pointerover", over, true);
+    document.addEventListener("focusin", over, true);
+    document.addEventListener("scroll", hide, true);
+    document.addEventListener("pointerdown", hide, true);
+    window.addEventListener("blur", hide);
+    return () => {
+      document.removeEventListener("pointerover", over, true);
+      document.removeEventListener("focusin", over, true);
+      document.removeEventListener("scroll", hide, true);
+      document.removeEventListener("pointerdown", hide, true);
+      window.removeEventListener("blur", hide);
+    };
+  }, []);
+  if (!tip) return null;
+  return <div className={`tip${tip.below ? " below" : ""}`} role="tooltip" style={{ left: tip.x, top: tip.y }}>{tip.text}</div>;
 }
 
 // The map runs 130 W to 150 E and 75 N to 38 S, one unit to a degree. Bigger circle, more articles; rings are outlets in exile.
@@ -253,6 +364,7 @@ export function useInline(s: Story) {
       return (
         <button key={k} type="button" className="cite" data-ns={list.join(",")}
           aria-label={`Who wrote that: ${list.map((n) => s.articles[n - 1].outlet).join(", ")}`}
+          data-tip={`Who wrote this: ${list.map((n) => s.articles[n - 1].outlet).slice(0, 4).join(", ")}${list.length > 4 ? ` and ${list.length - 4} more` : ""}. Tap for their headlines.`}
           onClick={(ev) => { ev.stopPropagation(); sheet(<WhoWrote s={s} list={list} />); }}>
           {named && <Flag c={a.country} />}{text}
         </button>);
@@ -282,8 +394,8 @@ export function TopBar({ title, back = "Back", onBack, right, close }: { title?:
   return (
     <header className="topbar">
       {close
-        ? <button type="button" className="iconbtn" aria-label="Close" onClick={onBack || nav.dismiss}><Icon name="close" /></button>
-        : <button type="button" className="backbtn" onClick={onBack || nav.back}><Icon name="back" />{back}</button>}
+        ? <button type="button" className="iconbtn" aria-label="Close" data-tip="Close" onClick={onBack || nav.dismiss}><Icon name="close" /></button>
+        : <button type="button" className="backbtn" data-tip="Go back" onClick={onBack || nav.back}><Icon name="back" />{back}</button>}
       {title && <p className="topbar-title">{title}</p>}
       <span className="topbar-right">{right}</span>
     </header>
@@ -305,6 +417,7 @@ const ICONS: Record<string, ReactNode> = {
   mail: <><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 7l9 6 9-6" /></>,
   plus: <path d="M12 5v14M5 12h14" />,
   search: <><circle cx="11" cy="11" r="6" /><path d="M20 20l-4.5-4.5" /></>,
+  info: <><circle cx="12" cy="12" r="9" /><path d="M12 11v5.5M12 7.6v.2" /></>,
   flame: <path d="M12 3c1 3 4 5 4 9a4 4 0 0 1-8 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 0-8z" />,
   snow: <><path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9" /><path d="M9.5 4.5L12 7l2.5-2.5M9.5 19.5L12 17l2.5 2.5" /></>,
   wa: <><path d="M4 20l1.3-4A8 8 0 1 1 8 18.7z" /><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.5-2-1-1 1c-1 0-2.5-1.5-2.5-2.5l1-1-1-2z" /></>,

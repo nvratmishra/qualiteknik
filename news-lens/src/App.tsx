@@ -5,13 +5,14 @@ import { Navigator, type Entry, type Tab } from "./nav";
 import { alertsMigrated, useLocal } from "./store";
 import { archiveEdition, savePush, useAccount } from "./supa";
 import type { Edition, Live } from "./types";
-import { Ed, EditionCtx, FlagStyles, GameCtx, Globe, Icon, LandDefs, SheetHost, UpdatesCtx } from "./ui";
+import { Ed, EditionCtx, FlagStyles, GameCtx, Globe, Icon, LandDefs, SheetHost, TipLayer, UpdatesCtx } from "./ui";
 import Today from "./screens/Today";
 import StoryScreen from "./screens/Story";
 import RoundScreen from "./screens/Round";
 import ResultScreen from "./screens/Result";
 import Hub from "./screens/Hub";
 import SignIn, { Verify } from "./screens/SignIn";
+import Intro from "./screens/Intro";
 import { Join, Leaderboard, Me } from "./screens/Account";
 import Following, { Brief } from "./screens/Following";
 import { Archive, Member, Mix, Paywall } from "./screens/Members";
@@ -37,11 +38,15 @@ function WithEdition({ run, today, children }: { run?: string; today: Edition; c
 }
 
 function TabBar({ tab, visible, go }: { tab: Tab; visible: boolean; go: (t: Tab) => void }) {
-  const items: [Tab, string, string][] = [["today", "Today", "today"], ["play", "Play", "play"], ["following", "Following", "following"], ["me", "Me", "me"]];
+  const items: [Tab, string, string, string][] = [
+    ["today", "Today", "today", "Today's top stories, and how the world told them"],
+    ["play", "Play", "play", "Spin the Globe: today's game, your streak and friends"],
+    ["following", "Following", "following", "Places and topics you follow, and your alerts"],
+    ["me", "Me", "me", "Your account, press passes and settings"]];
   return (
     <nav className={`tabbar${visible ? "" : " hidden"}`} aria-label="Main">
-      {items.map(([t, label, icon]) => (
-        <button key={t} type="button" className={t === tab ? "on" : ""} aria-current={t === tab ? "page" : undefined} onClick={() => go(t)}>
+      {items.map(([t, label, icon, tip]) => (
+        <button key={t} type="button" className={t === tab ? "on" : ""} aria-current={t === tab ? "page" : undefined} onClick={() => go(t)} data-tip={tip}>
           <Icon name={icon} size={24} /><span>{label}</span>
         </button>))}
     </nav>
@@ -111,6 +116,7 @@ export default function App() {
       case "round": return <WithEdition run={r.run} today={news}><RoundScreen at={r.at} run={r.run} /></WithEdition>;
       case "result": return <WithEdition run={r.run} today={news}><ResultScreen run={r.run} /></WithEdition>;
       case "signin": return <SignIn why={r.why} />;
+      case "intro": return <Intro />;
       case "verify": return <Verify token={r.token} />;
       case "leaderboard": return <Leaderboard />;
       case "join": return <Join code={r.code} />;
@@ -133,6 +139,7 @@ export default function App() {
           <SheetHost>
             <Navigator motion={app.motion} render={render} tabBar={(tab, visible, go) => <TabBar tab={tab} visible={visible} go={go} />} />
           </SheetHost>
+          <TipLayer />
         </UpdatesCtx.Provider>
       </GameCtx.Provider>
     </EditionCtx.Provider>

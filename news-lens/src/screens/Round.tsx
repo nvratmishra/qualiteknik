@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { BETS, cname, isDone, kind, pic, pts, safeUrl, SANCTION_NOTE, signed, the, total, worth, accent } from "../lib";
+import { BETS, cname, isDone, kind, pic, pts, safeUrl, SANCTION_NOTE, signed, total, worth, accent } from "../lib";
 import { SAY, TEASE, WARTEASE } from "../ed";
 import { gameFor, setGame, useLocal } from "../store";
 import { recordPlay } from "../supa";
 import { useNav } from "../nav";
 import type { RoundOption } from "../types";
-import { Board, confetti, Ed, Flag, haptic, Icon, Tiles, useGame, useInline } from "../ui";
+import { Board, confetti, Ed, Flag, haptic, Icon, SpinGlobe, Tiles, useGame, useInline } from "../ui";
 
 function Marked({ o }: { o: RoundOption }) {
   const [a, b] = o.mark || [0, 0], t = o.title;
@@ -78,7 +78,7 @@ export default function RoundScreen({ at, run }: { at?: number; run?: string }) 
 
         <article className={`postcard${shown ? " stamped" : ""}${shown && !right && fresh ? " shake" : ""}`} style={{ ["--acc" as string]: accent(cur) }}>
           <div className="airmail" />
-          <p className="label">One outlet's headline</p>
+          <p className="label">One real headline</p>
           <p className="hl">{shown || hint ? <Marked o={m} /> : m.title}</p>
           <div className="foot">
             {shown
@@ -90,7 +90,7 @@ export default function RoundScreen({ at, run }: { at?: number; run?: string }) 
 
         {!shown && (hint
           ? <p className="hinted">Ed's red pen: the marked words are the ones he'd circle. This round now pays half.</p>
-          : <button type="button" className="hintbtn" onClick={useHint}>Stuck? Borrow Ed's red pen (round pays half)</button>)}
+          : <button type="button" className="hintbtn" onClick={useHint} data-tip="Ed circles the words that give it away. The round then pays half.">Stuck? Borrow Ed's red pen (round pays half)</button>)}
 
         <div ref={edRef} tabIndex={-1}>
           {shown
@@ -102,7 +102,18 @@ export default function RoundScreen({ at, run }: { at?: number; run?: string }) 
             : <Ed><p className="line1">{(r.enemy >= 2 ? WARTEASE : TEASE)[cur % 5]}</p></Ed>}
         </div>
 
-        <h2 className="ask">{shown ? <><Flag c={m.country} />Written in {the(m.country)}, by {m.outlet}.</> : "Where was this written?"}</h2>
+        <div className={`globe-stage${shown ? (right ? " ok" : " bad") : ""}`}>
+          <SpinGlobe size={150} target={shown ? (e.places[m.country] as [number, number] | undefined) || null : null}
+            label={shown ? `The globe stops on ${cname(m.country)}` : undefined} />
+          <div className="gs-text">
+            {shown
+              ? <><p className="label">{right ? "Right! Written in" : "Not quite. Written in"}</p>
+                <h2 className="ask"><Flag c={m.country} />{cname(m.country)}</h2>
+                <p className="fine">by {m.outlet} · {kind(m)}</p></>
+              : <><p className="label">Spin the globe</p><h2 className="ask">Where was this written?</h2>
+                <p className="fine">Pick one of the three countries below, or tap it on the map.</p></>}
+          </div>
+        </div>
         <Board r={r} s={s} pick={pick} onPick={choose} />
 
         {shown ? (
@@ -142,7 +153,8 @@ export default function RoundScreen({ at, run }: { at?: number; run?: string }) 
             </div>
             <div className="tickets">
               {r.options.map((o, i) => (
-                <button key={i} type="button" className="ticket" onClick={() => choose(i)}><span className="badge">{i + 1}</span><Flag c={o.country} />{cname(o.country)}</button>))}
+                <button key={i} type="button" className="ticket" style={{ animationDelay: `${i * 70}ms` }} onClick={() => choose(i)}
+                  data-tip={`Guess ${cname(o.country)}`}><span className="badge">{i + 1}</span><Flag c={o.country} /><span className="tk-name">{cname(o.country)}</span><Icon name="chev" size={18} /></button>))}
             </div>
           </>
         )}
@@ -150,7 +162,7 @@ export default function RoundScreen({ at, run }: { at?: number; run?: string }) 
 
       {shown && (
         <div className="dock">
-          {s && <button type="button" className="btn ghost" onClick={() => nav.push({ name: "story", sid: r.sid, run })}>Full picture</button>}
+          {s && <button type="button" className="btn ghost" onClick={() => nav.push({ name: "story", sid: r.sid, run })} data-tip="See how the whole world told this story">Full picture</button>}
           <button type="button" className="btn go" onClick={goNext}>{last || isDone(g, e.rounds) && g.picks.slice(cur + 1).every((x) => x !== null) ? "Face Ed's verdict" : "Next headline"} <Icon name="chev" size={18} /></button>
         </div>
       )}

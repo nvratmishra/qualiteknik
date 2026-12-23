@@ -4,7 +4,7 @@ import type { Story } from "./types";
 import { Flag, useEdition } from "./ui";
 
 /* What a story's coverage looks like, drawn so it can be read without a manual:
-   a map (where the articles came from, and which countries the story is about), who owns the outlets,
+   a map (where the articles came from, and which countries the story is about), who owns the news sources,
    which way they lean (where that is agreed), and how Western the coverage is. Every colour has a label. */
 
 export const OWN = [
@@ -24,11 +24,11 @@ const WEST_NOTE = "North America, UK & Ireland, Western Europe";
 export function blindspotWhy(s: Story): { label: string; why: string } | null {
   const m = mix(s.articles), n = m.n;
   if (n < 6) return null;
-  if (m.west / n < 0.2) return { label: "Barely covered in the West", why: `${m.west} of ${n} articles came from Western outlets.` };
+  if (m.west / n < 0.2) return { label: "Barely covered in the West", why: `${m.west} of ${n} articles came from Western news sources.` };
   if (m.west / n > 0.8) return { label: "Barely covered outside the West", why: `${n - m.west} of ${n} articles came from outside the West.` };
-  if ((m.own.state || 0) / n > 0.55) return { label: "Mostly state media", why: `${m.own.state} of ${n} articles came from state-run outlets.` };
-  if (m.rated >= 8 && m.side.left / m.rated < 0.15) return { label: "Left-leaning outlets barely covered it", why: `${m.side.left} of the ${m.rated} articles from outlets with a left/right label lean left.` };
-  if (m.rated >= 8 && m.side.right / m.rated < 0.15) return { label: "Right-leaning outlets barely covered it", why: `${m.side.right} of the ${m.rated} articles from outlets with a left/right label lean right.` };
+  if ((m.own.state || 0) / n > 0.55) return { label: "Mostly state media", why: `${m.own.state} of ${n} articles came from state-run news sources.` };
+  if (m.rated >= 8 && m.side.left / m.rated < 0.15) return { label: "Left-leaning news sources barely covered it", why: `${m.side.left} of the ${m.rated} articles from news sources with a left/right label lean left.` };
+  if (m.rated >= 8 && m.side.right / m.rated < 0.15) return { label: "Right-leaning news sources barely covered it", why: `${m.side.right} of the ${m.rated} articles from news sources with a left/right label lean right.` };
   return null;
 }
 
@@ -90,16 +90,16 @@ export function Coverage({ s }: { s: Story }) {
         {cs.length > top.length && <span className="more">+{cs.length - top.length} more {cs.length - top.length === 1 ? "country" : "countries"}</span>}
       </p>
       <div className="covrow">
-        <p className="lab">Who owns the outlets</p>
-        <Stacked label="Who owns the outlets" parts={OWN.map((o) => ({ name: o.name, color: o.color, n: m.own[o.k] || 0 }))} />
+        <p className="lab">Who owns the news sources</p>
+        <Stacked label="Who owns the news sources" parts={OWN.map((o) => ({ name: o.name, color: o.color, n: m.own[o.k] || 0 }))} />
       </div>
       <div className="covrow">
         <p className="lab">Left or right <span>· {m.rated} of {n} articles have a label</span></p>
         {m.rated >= 3
           ? <Stacked label="Left or right" parts={SIDE.map((x) => ({ name: x.name, color: x.color, n: m.side[x.k] || 0 }))} />
-          : <p className="fine">Too few of these outlets have an agreed left/right label to say.</p>}
+          : <p className="fine">Too few of these news sources have an agreed left/right label to say.</p>}
       </div>
-      <p className="westline"><b>{pct(m.west, n)}%</b> from Western outlets <span>({WEST_NOTE})</span></p>
+      <p className="westline"><b>{pct(m.west, n)}%</b> from Western news sources <span>({WEST_NOTE})</span></p>
       {bs && <p className="bswhy"><span className="bs">Blindspot</span> <b>{bs.label}.</b> {bs.why}</p>}
     </div>
   );
@@ -107,9 +107,9 @@ export function Coverage({ s }: { s: Story }) {
 
 const KEY_OPEN = "newslens-app-key-open";
 
-/** The colour key for the story cards: open the first time, then it remembers. */
+/** The colour key for the story cards: closed until opened (the introduction explains the cards), then it remembers. */
 export function CoverageKey() {
-  const [open, setOpen] = useState(() => { try { return localStorage.getItem(KEY_OPEN) !== "0"; } catch { return true; } });
+  const [open, setOpen] = useState(() => { try { return localStorage.getItem(KEY_OPEN) === "1"; } catch { return false; } });
   const toggle = (ev: React.SyntheticEvent<HTMLDetailsElement>) => {
     const o = (ev.currentTarget as HTMLDetailsElement).open;
     setOpen(o);
@@ -125,12 +125,12 @@ export function CoverageKey() {
             <circle className="cov" cx="84" cy="20" r="5" /><circle className="stake" cx="84" cy="20" r="8.5" /></svg>
         </div>
         <p><b>Map.</b> A red circle shows where articles came from; the bigger it is, the more articles from that country. A dashed ring marks a country the story is about.</p>
-        <p className="lab">Who owns the outlets</p>
+        <p className="lab">Who owns the news sources</p>
         <ul className="keylist">{OWN.map((o) => <li key={o.k}><i style={{ background: o.color }} /><span><b>{o.name}</b>: {o.about}</span></li>)}</ul>
         <p className="lab">Left or right</p>
         <ul className="keylist">{SIDE.map((x) => <li key={x.k}><i style={{ background: x.color }} /><span><b>{x.name}</b></span></li>)}</ul>
-        <p className="fine">Given only where media-rating sites broadly agree, so most outlets outside the US and UK have no label.</p>
-        <p><b>Western outlets</b> are those based in {WEST_NOTE}. <span className="bs">Blindspot</span> marks a story one part of the press barely covered.</p>
+        <p className="fine">Given only where media-rating sites broadly agree, so most news sources outside the US and UK have no label.</p>
+        <p><b>Western news sources</b> are those based in {WEST_NOTE}. <span className="bs">Blindspot</span> marks a story one part of the press barely covered.</p>
       </div>
     </details>
   );

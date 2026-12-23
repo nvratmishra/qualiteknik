@@ -165,9 +165,9 @@ export function Mix() {
         {reads.length > 0 && (
           <>
             <section className="card"><p className="label">By region</p><Bar counts={reg} colorOf={regionColor} nameOf={(k) => k} /></section>
-            <section className="card"><p className="label">By who owns the outlet</p><Bar counts={own} colorOf={(k) => `var(--o-${k})`} nameOf={ownName} /></section>
-            <section className="card"><p className="label">By lean, where outlets have an agreed label</p><Bar counts={side} colorOf={sideColor} nameOf={sideName} />
-              <p className="fine">Most outlets outside the US and UK have no left or right label, so this covers only part of what you read.</p></section>
+            <section className="card"><p className="label">By who owns the news source</p><Bar counts={own} colorOf={(k) => `var(--o-${k})`} nameOf={ownName} /></section>
+            <section className="card"><p className="label">By lean, where news sources have an agreed label</p><Bar counts={side} colorOf={sideColor} nameOf={sideName} />
+              <p className="fine">Most news sources outside the US and UK have no left or right label, so this covers only part of what you read.</p></section>
           </>)}
         {burst && reads.length > 0 && (
           <section className="card burst"><p className="label">Burst your bubble</p><p>You've seen least from <b>{least}</b>. This story has the most coverage from there:</p>

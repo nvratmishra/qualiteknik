@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { briefText, cname, dayLabel, followables, isTopicFollow, keyLine, storyMatches, TOPICS, topicFollow } from "../lib";
+import { briefText, cname, dayLabel, followables, isTopicFollow, keyLine, storyMatches, TOPICS, topicColor, topicFollow } from "../lib";
 import { setAlerts, setBrief, setPushOn, toggleFollow, useLocal } from "../store";
 import { disablePush, enablePush, isIOS, isStandalone, joinBrief, pushSupported, useAccount, useSyncPrefs } from "../supa";
 import { useNav } from "../nav";
@@ -33,8 +33,10 @@ export default function Following() {
     setPushOn(false); setBusy(false); setMsg("Alerts are off.");
   };
   const chip = (place: string, label: string) => {
-    const on = app.follows.includes(place);
-    return <button key={place} type="button" className="chip big" aria-pressed={on} onClick={() => toggleFollow(place)}>
+    const on = app.follows.includes(place), topic = isTopicFollow(place);
+    return <button key={place} type="button" className={`chip big${topic ? " topicchip" : ""}`} aria-pressed={on} onClick={() => toggleFollow(place)}
+      style={topic ? { ["--g" as string]: topicColor(label) } : undefined}
+      data-tip={on ? `Stop following ${label}` : `Follow ${label}: its stories move up your front page, and big updates can send you an alert`}>
       {e.flags[place] ? <Flag c={place} /> : null}{on ? <Icon name="check" size={15} /> : <Icon name="plus" size={15} />}{label}</button>;
   };
 
@@ -67,7 +69,7 @@ export default function Following() {
           {!pushSupported() && isIOS() && !isStandalone()
             ? <p className="fine">On iPhone, alerts work once News Lens is on your Home Screen: tap Share, then Add to Home Screen, then open it from there.</p>
             : !pushSupported() ? <p className="fine">This browser can't show alerts. Chrome on Android, or the installed app, can.</p> : null}
-          <Toggle id="al-brk" label="Big updates" sub="A story about a place or topic you follow is new and widely covered, or many more outlets pick it up. Two a day at most, never between 10 PM and 7 AM." on={app.alerts.breaking} onChange={(v) => setAlerts({ breaking: v })} />
+          <Toggle id="al-brk" label="Big updates" sub="A story about a place or topic you follow is new and widely covered, or many more news sources pick it up. Two a day at most, never between 10 PM and 7 AM." on={app.alerts.breaking} onChange={(v) => setAlerts({ breaking: v })} />
           <Toggle id="al-split" label="Morning pick" sub="Once a day: the biggest story about something you follow, and how the world told it." on={app.alerts.split} onChange={(v) => setAlerts({ split: v })} />
           <Toggle id="al-rem" label="Game reminder" sub="Once a day, after the morning edition lands, only if you haven't played." on={app.alerts.reminder} onChange={(v) => setAlerts({ reminder: v })} />
           {pushSupported() && (app.pushOn

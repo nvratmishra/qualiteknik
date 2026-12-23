@@ -3,7 +3,7 @@ import { dayLabel, isDone, total } from "../lib";
 import { gameFor, localStreak, useLocal } from "../store";
 import { leaderboard, useAccount, type Board } from "../supa";
 import { useNav } from "../nav";
-import { Ed, Globe, Icon, initials, Tiles, useGame } from "../ui";
+import { Ed, Icon, initials, SpinGlobe, Tiles, useGame } from "../ui";
 
 /** The Play tab: today's game, your streak, your friends this week, and the archive. */
 export default function Hub() {
@@ -25,7 +25,7 @@ export default function Hub() {
     <div className="scroll">
       <header className="mast"><p className="brand">Spin the <mark>Globe</mark></p><p className="label">{dayLabel(e.run.slice(0, 10))}</p></header>
       <section className="hub-hero">
-        <Globe size={150} />
+        <SpinGlobe size={150} />
         <div className="hub-copy">
           <p className="label">Today's game · {R ? `${R} headlines` : "none today"}</p>
           <h1>Same news.<br />Different countries.</h1>
@@ -36,7 +36,8 @@ export default function Hub() {
         <section className="card hub-play">
           {fin ? <Tiles picks={g.picks} answers={e.rounds.map((r) => r.answer)} bets={g.bets} big /> : null}
           <p className="gc-line">{fin ? `Done for today: ${total(g, e.rounds)} points.` : n ? `Round ${n + 1} of ${R} is waiting.` : "Ed has five headlines on his desk. Ready?"}</p>
-          <button type="button" className="btn primary big" onClick={() => nav.push(fin ? { name: "result" } : { name: "round" })}>{fin ? "See my press pass" : n ? "Carry on" : "Play"}</button>
+          <button type="button" className="btn primary big" onClick={() => nav.push(fin ? { name: "result" } : { name: "round" })}
+            data-tip={fin ? "See today's score and your press pass" : "Five headlines, source hidden: guess the country"}>{fin ? "See my press pass" : n ? "Carry on" : "Play"}</button>
         </section>
       ) : (
         <Ed><p className="line1">No game in this edition. I don't make rounds out of stories about deaths, and some days that leaves nothing fit to play.</p></Ed>

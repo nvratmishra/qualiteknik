@@ -44,12 +44,12 @@ export interface Lens {
 export const LENSES: Record<string, Lens> = {
   closeness: {
     label: "At stake?", key: (a) => a.closeness || "outside", order: ["state", "involved", "outside"],
-    names: { state: "Government media of a country involved", involved: "Other outlets from a country involved", outside: "Outlets with no direct stake" },
+    names: { state: "Government media of a country involved", involved: "Other news sources from a country involved", outside: "News sources with no direct stake" },
     short: { state: "Gov't media, involved", involved: "Involved country", outside: "No direct stake" },
     color: (k) => `var(--c-${k})`,
     explain: (s) => (s.involved.length
-      ? `Is the outlet's own country part of this story? Countries involved, worked out from the coverage: ${s.involved.join(", ")}.`
-      : "No country stands out as a party to this story, so every outlet counts as outside it."),
+      ? `Is the news source's own country part of this story? Countries involved, worked out from the coverage: ${s.involved.join(", ")}.`
+      : "No country stands out as a party to this story, so every news source counts as outside it."),
   },
   owner: {
     label: "Owners",
@@ -61,17 +61,17 @@ export const LENSES: Record<string, Lens> = {
       "Family-owned": "var(--r4)", "Individual owner": "var(--r5)", "Investment firm": "#a8552f", "Staff-owned": "#4f7f2a",
       "Nonprofit or trust": "#2fa3b5", "Not disclosed": "var(--l-none)",
     } as Record<string, string>)[k] || "var(--l-none)",
-    explain: () => "What kind of owner stands behind each outlet. Each article below names the company or body that owns its outlet.",
+    explain: () => "What kind of owner stands behind each news source. Each article below names the company or body that owns its news source.",
   },
   lean: {
     label: "Left or right?", key: (a) => a.lean || "none", order: ["left", "centre-left", "centre", "centre-right", "right", "none"],
     names: { left: "Left", "centre-left": "Centre-left", centre: "Centre", "centre-right": "Centre-right", right: "Right", none: "No agreed label" },
     color: (k) => ({ left: "var(--l-left)", "centre-left": "var(--l-cl)", centre: "var(--l-centre)", "centre-right": "var(--l-cr)", right: "var(--l-right)", none: "var(--l-none)" } as Record<string, string>)[k] || "var(--l-none)",
-    explain: () => "Set only where media-rating sites broadly agree. Most outlets outside the US and UK have no label.",
+    explain: () => "Set only where media-rating sites broadly agree. Most news sources outside the US and UK have no label.",
   },
   region: {
     label: "Where?", key: (a) => a.region, order: REGION_ORDER, names: {},
-    color: (k) => regionColor(k), explain: () => "The part of the world each outlet is based in.",
+    color: (k) => regionColor(k), explain: () => "The part of the world each news source is based in.",
   },
 };
 
@@ -107,8 +107,8 @@ export function blindspot(s: Story): string {
   if (m.west / m.n < 0.2) return "Barely covered in the West";
   if (m.west / m.n > 0.8) return "Barely covered outside the West";
   if ((m.own.state || 0) / m.n > 0.55) return "Mostly state media";
-  if (m.rated >= 8 && m.side.left / m.rated < 0.15) return "Left-leaning outlets barely covered it";
-  if (m.rated >= 8 && m.side.right / m.rated < 0.15) return "Right-leaning outlets barely covered it";
+  if (m.rated >= 8 && m.side.left / m.rated < 0.15) return "Left-leaning news sources barely covered it";
+  if (m.rated >= 8 && m.side.right / m.rated < 0.15) return "Right-leaning news sources barely covered it";
   return "";
 }
 
@@ -223,6 +223,20 @@ export function followables(e: Edition): { countries: [string, number][]; region
 /* Topics: the pipeline gives every story in the two-hourly updates one of these --------------------------- */
 
 export const TOPICS = ["Conflict", "Politics", "Business", "Tech", "Science", "Health", "Climate", "Disasters", "Crime & justice", "Sport", "Culture"];
+/** Each topic's colour (white text on it stays readable: contrast 4.5:1 or more). */
+export const TOPIC_COLORS: Record<string, string> = {
+  Conflict: "#c92a2a", Politics: "#364fc7", Business: "#087f5b", Tech: "#6741d9", Science: "#1864ab", Health: "#c2410c",
+  Climate: "#237032", Disasters: "#a61e4d", "Crime & justice": "#343a40", Sport: "#9c4f00", Culture: "#862e9c",
+};
+export const topicColor = (t?: string) => (t && TOPIC_COLORS[t]) || "#4a4370";
+/** How many stories the front page shows (the rest of the update is kept for alerts and links). */
+export const NEWS_LIMIT = 10;
+/** The country a story is most about: the first party involved, or else the country that covered it most. */
+export function mainCountry(s: Story): string | null {
+  if (s.involved && s.involved.length) return s.involved[0];
+  const c = countries(s);
+  return c.length ? c[0][0] : null;
+}
 export const topicFollow = (t: string) => "topic:" + t;
 export const isTopicFollow = (f: string) => f.startsWith("topic:");
 /** How a follow reads: "Iran", "Middle East", or the topic's name. */
@@ -274,7 +288,7 @@ export function whatChanged(s: Story, rec?: ReadRec): Change | null {
 /** One line for a story card: "12 more articles from 5 more outlets · India and Brazil joined". */
 export function changeLine(c: Change): string {
   const parts: string[] = [];
-  if (c.more) parts.push(`${c.more} more article${c.more === 1 ? "" : "s"}` + (c.moreOut ? ` from ${c.moreOut} more outlet${c.moreOut === 1 ? "" : "s"}` : ""));
+  if (c.more) parts.push(`${c.more} more article${c.more === 1 ? "" : "s"}` + (c.moreOut ? ` from ${c.moreOut} more news source${c.moreOut === 1 ? "" : "s"}` : ""));
   if (c.newCs.length) {
     const names = c.newCs.slice(0, 3).map(cname).concat(c.newCs.length > 3 ? [`${c.newCs.length - 3} more`] : []);
     parts.push(`${names.length > 1 ? names.slice(0, -1).join(", ") + " and " + names[names.length - 1] : names[0]} joined`);

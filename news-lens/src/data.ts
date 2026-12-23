@@ -104,7 +104,8 @@ function checkLive(x: unknown): Live {
   return l;
 }
 
-/** What the news screens show: the morning edition with its stories swapped for the latest update's.
+/** What the news screens show: the morning edition with its stories swapped for the latest update's (the front page
+ *  shows the top NEWS_LIMIT of them; the rest stay reachable from links and alerts).
  *  The game (rounds, its stories) always stays the morning edition's. If the updates have stopped and the
  *  morning edition is newer, the edition's own stories are shown. */
 export function newsView(e: Edition, live: Live | null): Edition {

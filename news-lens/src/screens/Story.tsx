@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { ago, blindspot, canon, cname, countries, groupsFor, keyLine, kind, LENSES, regionColor, SECTION, topicFollow, whatChanged, when } from "../lib";
+import { ago, blindspot, canon, cname, countries, groupsFor, keyLine, kind, LENSES, mainCountry, regionColor, SECTION, topicFollow, whatChanged, when } from "../lib";
 import { getPlay, rememberRead, toggleFollow, useLocal } from "../store";
 import { saveRead } from "../supa";
 import type { Story } from "../types";
-import { Flag, Icon, SourceLine, TopBar, useEdition, useGame, useInline } from "../ui";
+import { Flag, Genre, Icon, RankBadge, SourceLine, TopBar, useEdition, useGame, useInline } from "../ui";
 import { CoverageMap } from "../coverage";
 
 function Timeline({ s }: { s: Story }) {
@@ -15,7 +15,7 @@ function Timeline({ s }: { s: Story }) {
     <section className="card timeline" aria-label="When it was reported">
       <p className="label">First reported</p>
       <p className="first"><Flag c={first.country} /><b>{first.outlet}</b>, {when(first.published)}</p>
-      <p className="fine">{dated.length} articles over {hrs < 1 ? "less than an hour" : hrs + (hrs === 1 ? " hour" : " hours")}. Each dot is one article, coloured by where its outlet is based.</p>
+      <p className="fine">{dated.length} articles over {hrs < 1 ? "less than an hour" : hrs + (hrs === 1 ? " hour" : " hours")}. Each dot is one article, coloured by where its news source is based.</p>
       <div className="dots" aria-hidden="true">
         {dated.map((x, i) => <i key={i} style={{ left: `${((100 * (x.t - t0)) / span).toFixed(1)}%`, background: regionColor(x.a.region) }} title={x.a.outlet} />)}
       </div>
@@ -62,7 +62,7 @@ function Changed({ s, before }: { s: Story; before: ReturnType<typeof getPlay>["
     <section className="card changedbox" aria-label="What changed since you last looked">
       <p className="label">Since you last looked, {ago(c.at)}</p>
       <ul>
-        {c.more > 0 && <li><b>{c.more} more article{c.more === 1 ? "" : "s"}</b>{c.moreOut ? ` from ${c.moreOut} more outlet${c.moreOut === 1 ? "" : "s"}` : ""}.</li>}
+        {c.more > 0 && <li><b>{c.more} more article{c.more === 1 ? "" : "s"}</b>{c.moreOut ? ` from ${c.moreOut} more news source${c.moreOut === 1 ? "" : "s"}` : ""}.</li>}
         {c.newCs.length > 0 && <li>Newly covering it: {c.newCs.map((k) => <span key={k} className="nobr"><Flag c={k} />{cname(k)} </span>)}</li>}
         {c.rewritten
           ? <li>The comparison was written again with the new coverage.{now && now !== c.key ? <> Where they split now: {inline(now, "chg")}</> : null}</li>
@@ -105,14 +105,16 @@ export default function StoryScreen({ sid }: { sid: string }) {
     <div className={`scroll story${sel ? " picking" : ""}`} data-picked={picked || undefined}>
       <TopBar title="The full picture" />
       <article className="pad">
+        {(s.rank || s.topic) && <div className="story-tags">{s.rank && <RankBadge n={s.rank} c={mainCountry(s)} />}<Genre t={s.topic} big /></div>}
         <h1 className="hl">{s.title}</h1>
-        <p className="meta">{s.articles.length} articles · {s.outlets} outlets · {countries(s).length} countries{s.topic ? ` · ${s.topic}` : ""}</p>
+        <p className="meta">{s.articles.length} articles · {s.outlets} news sources · {countries(s).length} countries</p>
         {s.updated_at && <p className="meta">{s.first_seen ? `First seen ${ago(s.first_seen)}` : ""}{s.first_seen ? " · " : ""}last new article {ago(s.updated_at)}{s.written_at ? ` · comparison written ${ago(s.written_at)}` : ""}</p>}
         {followable.length > 0 && (
           <div className="chips follow-chips" role="group" aria-label="Follow the places and the topic of this story">
             {followable.map(([c, label]) => {
               const on = app.follows.includes(c);
-              return <button key={c} type="button" className="chip" aria-pressed={on} onClick={() => toggleFollow(c)}>
+              return <button key={c} type="button" className="chip" aria-pressed={on} onClick={() => toggleFollow(c)}
+                data-tip={on ? `Stop following ${label}` : `Follow ${label}: its stories move up your front page, and big updates can send you an alert`}>
                 <Flag c={c} />{on ? "Following " : "Follow "}{label}</button>;
             })}
           </div>
@@ -128,7 +130,7 @@ export default function StoryScreen({ sid }: { sid: string }) {
             {s.involved.length > 0 && <span><i className="ring" />A country the story is about</span>}
           </p>
           <p className="places">{countries(s).map(([k, n]) => <span key={k}><Flag c={k} />{k}&nbsp;<b>{n}</b></span>)}</p>
-          <div className="seg" role="group" aria-label="Sort the outlets by">
+          <div className="seg" role="group" aria-label="Sort the news sources by">
             {Object.entries(LENSES).map(([k, v]) => <button key={k} type="button" aria-pressed={k === lens} onClick={() => { setLens(k); setPicked(null); }}>{v.label}</button>)}
           </div>
           <p className="explain">{L.explain(s)}</p>
@@ -143,7 +145,7 @@ export default function StoryScreen({ sid }: { sid: string }) {
               </button>
             ))}
           </div>
-          <p className="hint">Tap a group to mark what its outlets wrote in the comparison above.</p>
+          <p className="hint">Tap a group to mark what its news sources wrote in the comparison above.</p>
         </section>
 
         <Timeline s={s} />
