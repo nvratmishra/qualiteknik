@@ -12,9 +12,10 @@ export const useEdition = () => useContext(EditionCtx) as Edition;
 export const GameCtx = createContext<Edition | null>(null);
 export const useGame = () => (useContext(GameCtx) || useContext(EditionCtx)) as Edition;
 
-/** A newer update that arrived while the reader was on the page: shown when they tap "New stories". */
-export interface Updates { pending: Live | null; apply: () => void }
-export const UpdatesCtx = createContext<Updates>({ pending: null, apply: () => undefined });
+/** A newer update that arrived while the reader was on the page (shown when they tap "New stories"), and the
+ *  stories ranked after the top ones (more.json), loaded when the reader scrolls that far. */
+export interface Updates { pending: Live | null; apply: () => void; more: Story[] | null; moreDone: boolean; wantMore: () => void }
+export const UpdatesCtx = createContext<Updates>({ pending: null, apply: () => undefined, more: null, moreDone: false, wantMore: () => undefined });
 export const useUpdates = () => useContext(UpdatesCtx);
 
 /* Flags: small drawings sent with the data (emoji flags don't show on Windows) --------------------------- */

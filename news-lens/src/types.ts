@@ -81,6 +81,15 @@ export interface Edition {
   live?: { update: string; updated: string };   // set when the stories come from a two-hourly update
 }
 
+/** /news/more.json: every story ranked after the top ones, without a comparison (the endless list). */
+export interface More {
+  kind: "more";
+  update: string;
+  updated: string;
+  stories: Story[];
+  flags: Record<string, string>;
+}
+
 /** /news/live.json: the news, regrouped every two hours. The day's game stays in the morning edition. */
 export interface Live {
   kind: "live";

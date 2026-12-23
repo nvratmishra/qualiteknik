@@ -45,8 +45,9 @@ export function StoryCard({ s, n, onOpen, tag, change }: { s: Story; n: number; 
   );
 }
 
-/** Today's game, always in reach: a bar pinned to the bottom of the front page, outside the news. */
-export function GameBar() {
+/** Today's game, always in reach: a bar pinned to the bottom of the front page, outside the news. After the first
+ *  scroll it shrinks into a spinning globe in the corner, and grows back at the top of the page. */
+export function GameBar({ mini = false }: { mini?: boolean }) {
   const e = useGame();
   const nav = useNav();
   const { stats } = useAccount();
@@ -57,15 +58,17 @@ export function GameBar() {
   const streak = stats ? stats.streak : localStreak(e.run);
   const go = () => nav.push(fin ? { name: "result" } : { name: "round" });
   return (
-    <div className="gamebar">
+    <div className={`gamebar${mini ? " mini" : ""}`}>
       <button type="button" className="gamebar-in" onClick={go}
+        aria-label={mini ? `Spin the Globe: ${fin ? "see today's score" : n ? `round ${n + 1} of ${R}` : "play today's game"}` : undefined}
         data-tip={fin ? "See today's score and your press pass" : "Today's game: guess which country's press wrote each headline"}>
-        <Globe size={40} />
-        <span className="gb-text">
+        <Globe />
+        <span className="gb-text" aria-hidden={mini || undefined}>
           <b>Spin the Globe</b>
           <small>{fin ? `Done today · ${total(g, e.rounds)} points` : n ? `Round ${n + 1} of ${R} is waiting` : `Today's ${R} headlines · 2 minutes`}{streak > 1 ? ` · ${streak} in a row` : ""}</small>
         </span>
-        <span className="gb-go">{fin ? "My pass" : n ? "Carry on" : "Play"}</span>
+        <span className="gb-go" aria-hidden={mini || undefined}>{fin ? "My pass" : n ? "Carry on" : "Play"}</span>
+        <span className="gb-badge" aria-hidden="true">{fin ? "✓" : n ? `${n}/${R}` : "Play"}</span>
       </button>
     </div>
   );
@@ -77,8 +80,12 @@ export default function Today() {
   const nav = useNav();
   const { app, play } = useLocal();
   const { session, ready } = useAccount();
-  const { pending, apply } = useUpdates();
+  const { pending, apply, more, moreDone, wantMore } = useUpdates();
   const top = useRef<HTMLDivElement>(null);
+  const scroller = useRef<HTMLDivElement>(null);
+  const sentinel = useRef<HTMLDivElement>(null);
+  const [mini, setMini] = useState(false);
+  const [limit, setLimit] = useState(10);
   const [q, setQ] = useState("");
   const [cat, setCat] = useState("");
   const day = e.run.slice(0, 10), age = ageInDays(day);
@@ -92,9 +99,12 @@ export default function Today() {
     if (!app.seenWelcome && (!OPENED_ON || OPENED_ON === "/")) nav.push({ name: "intro" });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Categories: only the ones in today's stories, biggest first.
-  const cats = Object.entries(e.stories.reduce<Record<string, number>>((m, s) => { if (s.topic) m[s.topic] = (m[s.topic] || 0) + 1; return m; }, {}))
-    .sort((a, b) => b[1] - a[1]).map(([t]) => t);
+  // Everything ranked after the top 10: the rest of this update, then more.json (loaded when the reader gets there).
+  const tailAll = [...all.stories.slice(NEWS_LIMIT), ...(more || []).filter((m) => !all.stories.some((s) => s.sid === m.sid))];
+  const known = [...e.stories, ...tailAll];
+  // Categories: the ones in the ranked stories, biggest first.
+  const counts = known.reduce<Record<string, number>>((m, s) => { if (s.topic) m[s.topic] = (m[s.topic] || 0) + 1; return m; }, {});
+  const cats = Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([t]) => t);
   const inCat = cat ? e.stories.filter((s) => s.topic === cat) : e.stories;
   const matches = (s: Story) => {
     if (!q) return true;
@@ -113,9 +123,30 @@ export default function Today() {
   const staleHours = updated ? (Date.now() - Date.parse(updated)) / 36e5 : 0;
   const newCount = pending ? pending.stories.filter((s) => !e.stories.some((x) => x.sid === s.sid)).length : 0;
   const showNew = () => { apply(); top.current?.scrollIntoView({ behavior: "smooth", block: "start" }); };
+  const tail = tailAll.filter((s) => (!cat || s.topic === cat) && matches(s));
+  const tailShown = tail.slice(0, limit);
+  const atEnd = moreDone && limit >= tail.length;
+  const bumped = useRef(-1);
+  useEffect(() => { setLimit(10); bumped.current = -1; }, [cat, q]);
+  // The endless list: when the bottom comes near, fetch more.json (once), or show ten more. Checked on scroll, and
+  // again after each batch renders (in case the reader is still near the bottom).
+  const maybeMore = (el: HTMLElement | null) => {
+    const s = sentinel.current;
+    if (!el || !s || atEnd) return;
+    if (s.getBoundingClientRect().top - el.getBoundingClientRect().top > el.clientHeight + 900) return;
+    if (!moreDone) wantMore();
+    if (limit < tail.length && bumped.current !== limit) { bumped.current = limit; setLimit(limit + 10); }
+  };
+  useEffect(() => { maybeMore(scroller.current); }, [limit, tail.length, moreDone]); // eslint-disable-line react-hooks/exhaustive-deps
+  const onScroll = (ev: React.UIEvent<HTMLDivElement>) => {
+    const el = ev.currentTarget, y = el.scrollTop;
+    // The first scroll: the game bar shrinks to its globe, and the rest of the ranking starts loading.
+    if (y > 40) { setMini(true); if (!moreDone) wantMore(); } else if (y < 8) setMini(false);
+    maybeMore(el);
+  };
 
   return (
-    <div className="scroll today">
+    <div className="scroll today" ref={scroller} onScroll={onScroll}>
       <div ref={top} className="ticker" aria-hidden="true"><span>{"Same news · different planet · ".repeat(4)}</span><span>{"Same news · different planet · ".repeat(4)}</span></div>
       {pending && (
         <div className="newpillwrap">
@@ -142,9 +173,9 @@ export default function Today() {
 
       {cats.length > 1 && (
         <div className="cats" role="group" aria-label="Show stories about">
-          <button type="button" className="cat" aria-pressed={!cat} onClick={() => setCat("")} data-tip="Show every story">All <small>{e.stories.length}</small></button>
+          <button type="button" className="cat" aria-pressed={!cat} onClick={() => setCat("")} data-tip="Show every story">All <small>{known.length}</small></button>
           {cats.map((t) => {
-            const k = e.stories.filter((s) => s.topic === t).length;
+            const k = counts[t];
             return <button key={t} type="button" className="cat" aria-pressed={cat === t} style={{ ["--g" as string]: topicColor(t) }}
               onClick={() => setCat(cat === t ? "" : t)} data-tip={`Show only ${t} stories`}><i aria-hidden="true" />{t} <small>{k}</small></button>;
           })}
@@ -187,8 +218,33 @@ export default function Today() {
         <div className="slips">
           {picks.length ? picks.map(({ s, why, change }) => (
             <StoryCard key={s.sid} s={s} n={rankOf(e, s)} tag={(order === "foryou" ? why : storyMatches(s, app.follows)) || undefined} change={change} onOpen={() => open(s)} />
-          )) : <p className="fine">{lead ? "That's the only one." : "No story matches."}</p>}
+          )) : <p className="fine">{lead ? (cat ? `No other ${cat} story in the top 10. More below.` : "That's the only one.") : cat ? `No ${cat} story in the top 10. Keep going below.` : "No story in the top 10 matches."}</p>}
         </div>
+      </section>
+
+      <section className="block keepgoing">
+        <div className="row-head"><h2>Keep going</h2><p className="label">{tail.length ? `Ranked 11 to ${Math.max(...tail.map((s) => s.rank || 0), 11)}` : ""}</p></div>
+        <p className="fine">Every other story the world's press is covering right now, still in rank order. Past number 14 there's no written comparison yet, but you can still see who covered each one, from where, and how.</p>
+        <div className="slips">
+          {tailShown.map((s) => (
+            <StoryCard key={s.sid} s={s} n={s.rank || 0} tag={storyMatches(s, app.follows) || undefined} onOpen={() => open(s)} />
+          ))}
+        </div>
+        <div ref={sentinel} className="sentinel" aria-hidden="true" />
+        {!atEnd && <p className="fine loadingmore">{more || moreDone ? "Loading more stories…" : "Scroll for more stories…"}</p>}
+        {atEnd && (
+          <section className="card endcard">
+            <p className="label">That's every story we're tracking right now</p>
+            <h2>{cat ? `All ${tail.length + (lead ? 1 : 0) + rest.length} ${cat} stories, seen.` : `All ${known.length} stories, ranked and seen.`}</h2>
+            <p>New stories arrive every two hours{updated ? `; this update came in ${ago(updated)}` : ""}. Meanwhile:</p>
+            <div className="endgrid">
+              <button type="button" className="btn primary" onClick={() => nav.push({ name: "round" })} data-tip="Today's five rounds">Spin the Globe</button>
+              <button type="button" className="btn" onClick={() => nav.switchTab("following")} data-tip="Pick places and topics to follow">Follow topics</button>
+              {cat && <button type="button" className="btn" onClick={() => setCat("")}>All topics</button>}
+              <button type="button" className="btn" onClick={() => top.current?.scrollIntoView({ behavior: "smooth", block: "start" })} data-tip="Back to the top story">Back to the top</button>
+            </div>
+          </section>
+        )}
       </section>
 
       <footer className="about">
@@ -201,7 +257,7 @@ export default function Today() {
         <p>Ownership and lean labels are early and may change. Headlines belong to their publishers; tap one to read the original. RT and TASS are Russian state media under sanctions in the EU and Canada. Their headlines are quoted here for comparison, labelled, and never linked.</p>
         <p>{updated ? `Stories last updated ${new Date(updated).toLocaleString(undefined, { weekday: "short", hour: "numeric", minute: "2-digit" })}.` : `Stories grouped and written ${e.exported.replace("T", " at ")}, Pacific time.`}</p>
       </footer>
-      <GameBar />
+      <GameBar mini={mini} />
     </div>
   );
 }

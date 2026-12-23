@@ -3,7 +3,7 @@ import { ago, blindspot, canon, cname, countries, groupsFor, keyLine, kind, LENS
 import { getPlay, rememberRead, toggleFollow, useLocal } from "../store";
 import { saveRead } from "../supa";
 import type { Story } from "../types";
-import { Flag, Genre, Icon, RankBadge, SourceLine, TopBar, useEdition, useGame, useInline } from "../ui";
+import { Flag, Genre, Icon, RankBadge, SourceLine, TopBar, useEdition, useGame, useInline, useUpdates } from "../ui";
 import { CoverageMap } from "../coverage";
 
 function Timeline({ s }: { s: Story }) {
@@ -77,7 +77,8 @@ export default function StoryScreen({ sid }: { sid: string }) {
   const game = useGame();
   const { app } = useLocal();
   // From the latest update when it's there; a game story that has since dropped off the list comes from the edition.
-  const s = e.stories.find((x) => x.sid === sid) || game.stories.find((x) => x.sid === sid);
+  const { more } = useUpdates();
+  const s = e.stories.find((x) => x.sid === sid) || game.stories.find((x) => x.sid === sid) || (more || []).find((x) => x.sid === sid);
   const [lens, setLens] = useState("closeness");
   const [picked, setPicked] = useState<string | null>(null);
   const [before] = useState(() => getPlay().read[sid]);   // as it was before this visit
@@ -120,7 +121,13 @@ export default function StoryScreen({ sid }: { sid: string }) {
           </div>
         )}
         <Changed s={s} before={before} />
-        <SelCtxWrap sel={sel}><Analysis s={s} /></SelCtxWrap>
+        {s.body
+          ? <SelCtxWrap sel={sel}><Analysis s={s} /></SelCtxWrap>
+          : <section className="card nocomp">
+              <p className="label">Ranked number {s.rank} right now</p>
+              <p>This story isn't in the top 14, so its side-by-side comparison hasn't been written yet. If it climbs into the top 14, the comparison is written at the next update (every two hours).</p>
+              <p className="fine">Below: every headline, who covered it, from where, and how each kind of news source told it.</p>
+            </section>}
 
         <section className="card" aria-label="Who covered it">
           <p className="label">Where the {s.articles.length} articles came from</p>

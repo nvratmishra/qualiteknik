@@ -1,4 +1,4 @@
-import type { Edition, Live } from "./types";
+import type { Edition, Live, More } from "./types";
 
 const CACHE_KEY = "newslens-app-edition";
 const LIVE_KEY = "newslens-app-live";
@@ -104,14 +104,28 @@ function checkLive(x: unknown): Live {
   return l;
 }
 
+/** The stories ranked after the top ones (more.json), fetched only when the reader scrolls that far. */
+export async function loadMore(): Promise<More | null> {
+  try {
+    const r = await fetch("/news/more.json", { cache: "no-cache" });
+    if (!r.ok || !(r.headers.get("content-type") || "").includes("json")) return null;
+    const m = (await r.json()) as More;
+    if (!m || typeof m.update !== "string" || !Array.isArray(m.stories)) return null;
+    m.flags = m.flags || {};
+    return m;
+  } catch {
+    return null;
+  }
+}
+
 /** What the news screens show: the morning edition with its stories swapped for the latest update's (the front page
  *  shows the top NEWS_LIMIT of them; the rest stay reachable from links and alerts).
  *  The game (rounds, its stories) always stays the morning edition's. If the updates have stopped and the
  *  morning edition is newer, the edition's own stories are shown. */
-export function newsView(e: Edition, live: Live | null): Edition {
+export function newsView(e: Edition, live: Live | null, more?: More | null): Edition {
   if (!live || live.stories.length === 0 || e.run > live.update) return e;
   return {
-    ...e, stories: live.stories, flags: { ...e.flags, ...live.flags }, places: { ...e.places, ...live.places },
+    ...e, stories: live.stories, flags: { ...e.flags, ...live.flags, ...(more ? more.flags : {}) }, places: { ...e.places, ...live.places },
     followed: live.followed || e.followed, live: { update: live.update, updated: live.updated },
   };
 }

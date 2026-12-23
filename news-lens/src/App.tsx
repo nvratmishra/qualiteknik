@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { cachedEdition, cachedLive, loadEdition, loadLive, newsView } from "./data";
+import { cachedEdition, cachedLive, loadEdition, loadLive, loadMore, newsView } from "./data";
 import { LAND } from "./land";
 import { Navigator, type Entry, type Tab } from "./nav";
 import { alertsMigrated, useLocal } from "./store";
 import { archiveEdition, savePush, useAccount } from "./supa";
-import type { Edition, Live } from "./types";
+import type { Edition, Live, More } from "./types";
 import { Ed, EditionCtx, FlagStyles, GameCtx, Globe, Icon, LandDefs, SheetHost, TipLayer, UpdatesCtx } from "./ui";
 import Today from "./screens/Today";
 import StoryScreen from "./screens/Story";
@@ -57,6 +57,9 @@ export default function App() {
   const [edition, setEdition] = useState<Edition | null>(() => cachedEdition());
   const [live, setLive] = useState<Live | null>(() => cachedLive());
   const [pending, setPending] = useState<Live | null>(null);
+  const [more, setMore] = useState<More | null>(null);
+  const [moreDone, setMoreDone] = useState(false);
+  const moreBusy = useRef(false);
   const [offline, setOffline] = useState(false);
   const [err, setErr] = useState("");
   const { app } = useLocal();
@@ -92,8 +95,19 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const news = useMemo(() => (edition ? newsView(edition, live) : null), [edition, live]);
-  const updates = useMemo(() => ({ pending, apply: () => { if (pending) { setLive(pending); setPending(null); } } }), [pending]);
+  // The endless list: more.json is fetched the first time the reader scrolls past the top stories, and again
+  // when a newer update replaces the page.
+  const wantMore = () => {
+    if (moreBusy.current || (more && live && more.update === live.update)) return;
+    moreBusy.current = true;
+    loadMore().then((m) => { setMore(m); setMoreDone(true); }).finally(() => { moreBusy.current = false; });
+  };
+  useEffect(() => { if (more && live && more.update !== live.update) { setMore(null); setMoreDone(false); } }, [live?.update]); // eslint-disable-line react-hooks/exhaustive-deps
+  const news = useMemo(() => (edition ? newsView(edition, live, more) : null), [edition, live, more]);
+  const updates = useMemo(() => ({
+    pending, apply: () => { if (pending) { setLive(pending); setPending(null); } },
+    more: more ? more.stories : null, moreDone, wantMore,
+  }), [pending, more, moreDone, live]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!edition || !news) return (
     <div className="splash">

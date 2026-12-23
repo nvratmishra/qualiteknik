@@ -620,7 +620,32 @@ h1, h2, h3, p { margin: 0; }
 .tip.below { transform: translate(-50%, 0); }
 @keyframes tipin { from { opacity: 0; } }
 
+/* 23 Dec 2026, round two: the endless ranked list and the game bar that shrinks into a globe */
+.gamebar-in { transition: width .38s cubic-bezier(.2, .8, .2, 1), height .38s cubic-bezier(.2, .8, .2, 1), padding .38s, border-radius .38s, background-color .12s, box-shadow .2s; }
+.gamebar-in .globe { transition: width .38s cubic-bezier(.2, .8, .2, 1); }
+.gamebar-in .gb-text, .gamebar-in .gb-go { transition: opacity .12s; }
+.gamebar { display: flex; justify-content: flex-end; }
+.gamebar .gb-badge { display: none; }
+.gamebar.mini .gamebar-in { position: relative; width: 70px; height: 70px; padding: 0; border-radius: 50%; justify-content: center; gap: 0; overflow: visible;
+  background: var(--sea, #5bc8f5); box-shadow: 3px 3px 0 var(--edge); }
+.gamebar.mini .gb-text, .gamebar.mini .gb-go { opacity: 0; flex: 0 0 0; width: 0; padding: 0; overflow: hidden; white-space: nowrap; }
+/* the globe grows to fill the button: its sphere becomes the button */
+.gamebar.mini .globe { width: 88px; transform: translateY(2px) rotate(-12deg); transform-origin: 50% 47.5%; }
+.gamebar.mini .globe .cast { display: none; }
+.gamebar.mini .globe .lands { animation-duration: 4s; }
+.gamebar.mini .gb-badge { display: block; position: absolute; top: -6px; right: -8px; padding: 2px 8px; border-radius: 999px; border: 2px solid var(--edge);
+  background: var(--marker); color: var(--ink); font-size: .72rem; font-weight: 800; line-height: 1.3; animation: pillin .3s cubic-bezier(.2, 0, 0, 1); }
+.keepgoing .row-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.sentinel { height: 1px; }
+.loadingmore { text-align: center; padding: 8px 0 4px; }
+.endcard { display: flex; flex-direction: column; gap: 10px; background: color-mix(in srgb, var(--marker) 30%, var(--sheet)); }
+.endcard h2 { font-size: 1.25rem; font-weight: 800; letter-spacing: -.01em; }
+.endgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.endgrid .btn { width: 100%; }
+.nocomp { background: color-mix(in srgb, var(--marker) 25%, var(--sheet)); display: flex; flex-direction: column; gap: 8px; }
+
 @media (prefers-reduced-motion: reduce) {
+  .gamebar-in, .gamebar-in .gb-text, .gamebar-in .gb-go { transition: none !important; }
   .spinglobe .pin-in, .spinglobe .pin .halo, .ticket, .tip { animation: none !important; }
   .livedot, .newpill { animation: none; }
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
