@@ -641,7 +641,8 @@ h1, h2, h3, p { margin: 0; }
 .endcard { display: flex; flex-direction: column; gap: 10px; background: color-mix(in srgb, var(--marker) 30%, var(--sheet)); }
 .endcard h2 { font-size: 1.25rem; font-weight: 800; letter-spacing: -.01em; }
 .endgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.endgrid .btn { width: 100%; }
+.endgrid .btn { width: 100%; white-space: nowrap; padding-inline: 10px; }
+.endgrid .btn:last-child:nth-child(odd) { grid-column: 1 / -1; }
 .nocomp { background: color-mix(in srgb, var(--marker) 25%, var(--sheet)); display: flex; flex-direction: column; gap: 8px; }
 
 @media (prefers-reduced-motion: reduce) {
