@@ -126,6 +126,8 @@ export default function Today() {
   const tail = tailAll.filter((s) => (!cat || s.topic === cat) && matches(s));
   const tailShown = tail.slice(0, limit);
   const atEnd = moreDone && limit >= tail.length;
+  const moreFailed = moreDone && !more; // offline, or the file couldn't be read: say so rather than "that's everything"
+  const game = useGame(), gameFin = game.rounds.length > 0 && isDone(gameFor(game), game.rounds);
   const bumped = useRef(-1);
   useEffect(() => { setLimit(10); bumped.current = -1; }, [cat, q]);
   // The endless list: when the bottom comes near, fetch more.json (once), or show ten more. Checked on scroll, and
@@ -232,13 +234,18 @@ export default function Today() {
         </div>
         <div ref={sentinel} className="sentinel" aria-hidden="true" />
         {!atEnd && <p className="fine loadingmore">{more || moreDone ? "Loading more stories…" : "Scroll for more stories…"}</p>}
-        {atEnd && (
+        {atEnd && moreFailed && (
+          <p className="fine loadingmore">Couldn't load the rest of the ranking. <button type="button" className="linkish" onClick={wantMore}>Try again</button></p>
+        )}
+        {atEnd && !moreFailed && (
           <section className="card endcard">
             <p className="label">That's every story we're tracking right now</p>
             <h2>{cat ? `All ${tail.length + (lead ? 1 : 0) + rest.length} ${cat} stories, seen.` : `All ${known.length} stories, ranked and seen.`}</h2>
             <p>New stories arrive every two hours{updated ? `; this update came in ${ago(updated)}` : ""}. Meanwhile:</p>
             <div className="endgrid">
-              <button type="button" className="btn primary" onClick={() => nav.push({ name: "round" })} data-tip="Today's five rounds">Spin the Globe</button>
+              {gameFin
+                ? <button type="button" className="btn primary" onClick={() => nav.push({ name: "result" })} data-tip="Your score and press pass for today">Today's score</button>
+                : <button type="button" className="btn primary" onClick={() => nav.push({ name: "round" })} data-tip="Today's five rounds">Spin the Globe</button>}
               <button type="button" className="btn" onClick={() => nav.switchTab("following")} data-tip="Pick places and topics to follow">Follow topics</button>
               {cat && <button type="button" className="btn" onClick={() => setCat("")}>All topics</button>}
               <button type="button" className="btn" onClick={() => top.current?.scrollIntoView({ behavior: "smooth", block: "start" })} data-tip="Back to the top story">Back to the top</button>

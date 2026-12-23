@@ -100,6 +100,7 @@ export default function App() {
   const wantMore = () => {
     if (moreBusy.current || (more && live && more.update === live.update)) return;
     moreBusy.current = true;
+    setMoreDone(false);
     loadMore().then((m) => { setMore(m); setMoreDone(true); }).finally(() => { moreBusy.current = false; });
   };
   useEffect(() => { if (more && live && more.update !== live.update) { setMore(null); setMoreDone(false); } }, [live?.update]); // eslint-disable-line react-hooks/exhaustive-deps
