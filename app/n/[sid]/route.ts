@@ -40,6 +40,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ sid: str
 <script>location.replace(${JSON.stringify(app)});</script>
 </body></html>`;
   return new Response(html, {
-    headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=300, s-maxage=600, stale-while-revalidate=3600" },
+    headers: { "Content-Type": "text/html; charset=utf-8",
+      "Cache-Control": f ? "public, max-age=300, s-maxage=600, stale-while-revalidate=3600" : "public, max-age=60, s-maxage=60" },
   });
 }

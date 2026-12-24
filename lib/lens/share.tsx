@@ -27,8 +27,9 @@ export interface Found { s: Story; flags: Record<string, string>; places: Record
 
 async function getFeed(url: string): Promise<Feed | null> {
   try {
-    // The update changes every two hours; two minutes of caching keeps busy links cheap without going stale.
-    const r = await fetch(url, { next: { revalidate: 120 } });
+    // Always the latest update: a cached copy could be from before a story appeared, and turn its picture into the
+    // plain card. The pictures and the link page are cached by the CDN instead (see the Cache-Control headers).
+    const r = await fetch(url, { cache: "no-store" });
     if (!r.ok || !(r.headers.get("content-type") || "").includes("json")) return null;
     return (await r.json()) as Feed;
   } catch {
@@ -398,6 +399,6 @@ export async function renderCard(kind: CardKind, f: Found | null): Promise<Image
   const body = !f ? plainCard(w, h) : img ? (kind === "card" ? widePhoto(f, img) : tallPhoto(f, img)) : kind === "card" ? wide(f) : tall(f);
   return new ImageResponse(body, {
     width: w, height: h, fonts: await fonts(),
-    headers: { "Cache-Control": f ? "public, max-age=600, s-maxage=3600, stale-while-revalidate=86400" : "public, max-age=300, s-maxage=600" },
+    headers: { "Cache-Control": f ? "public, max-age=600, s-maxage=3600, stale-while-revalidate=86400" : "public, max-age=60, s-maxage=60" },
   });
 }
