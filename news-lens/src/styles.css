@@ -713,9 +713,12 @@ h1, h2, h3, p { margin: 0; }
 .page-photo { margin-bottom: 12px; }
 .photocredit { margin: 0; color: var(--ink-2); font-size: .72rem; line-height: 1.35; }
 .photocredit a { color: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 2px; }
-.slip .thumb { flex: none; width: 80px; height: 80px; object-fit: cover; background: var(--sea); border: 2px solid var(--edge); border-radius: 12px; }
-.slip .photocredit { margin-top: -4px; font-size: .68rem; }
-@media (max-width: 359px) { .slip .thumb { width: 64px; height: 64px; } }
+/* a card's photo, as big as the lead story's: across the top of the card, the credit under it */
+.slip { overflow: hidden; }
+.slip-photo { display: flex; flex-direction: column; gap: 6px; margin: -14px -14px 2px; }
+.slip-photo img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; background: var(--sea);
+  border-bottom: var(--line); }
+.slip-photo .photocredit { padding: 0 14px; }
 
 @media (prefers-reduced-motion: reduce) {
   .gamebar-in, .gamebar-in .gb-text, .gamebar-in .gb-go { transition: none !important; }

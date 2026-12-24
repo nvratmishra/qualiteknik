@@ -7,7 +7,7 @@ import type { Story } from "../types";
 import { Genre, Globe, Icon, RankBadge, useEdition, useGame, useInline, useUpdates } from "../ui";
 import { Coverage, CoverageKey } from "../coverage";
 import { FeedCard, planFeed, ReadDots } from "../feed";
-import { PhotoFigure, PhotoThumb, shortCredit } from "../photo";
+import { CardPhoto, PhotoFigure } from "../photo";
 
 const EMPTY: Story = { id: "", sid: "", title: "", body: "", articles: [], involved: [], regions: [], outlets: 0 };
 // Opened straight onto a story or a sign-in link: don't put the introduction in the way.
@@ -31,20 +31,19 @@ export function StoryCard({ s, n, onOpen, tag, change }: { s: Story; n: number; 
   return (
     <button type="button" className="slip ranked" onClick={onOpen} data-tip="See how the world told it: who covered it, from where, and where they split"
       style={{ ["--g" as string]: topicColor(s.topic) }}>
+      {photo && <CardPhoto p={photo} onGone={() => setPhotoOk(false)} />}
       <span className="slip-top">
         <RankBadge n={n} c={mainCountry(s)} />
         <span className="slip-head">
           <span className="slip-tags"><Genre t={s.topic} />{tag && <span className="tag-follow">{tag}</span>}<Fresh s={s} read={read} /></span>
           <span className="hl">{s.title}</span>
         </span>
-        {photo ? <PhotoThumb p={photo} onGone={() => setPhotoOk(false)} />
-          : p.length > 0 && <span className="pic" aria-hidden="true">{p.slice(0, 2).join("")}</span>}
+        {!photo && p.length > 0 && <span className="pic" aria-hidden="true">{p.slice(0, 2).join("")}</span>}
       </span>
       <span className="meta">
         {s.articles.length} articles · {s.outlets} news sources · {countries(s).length} countries
         {read && !change && <> · <span className="tick">read</span></>}
       </span>
-      {photo && <span className="photocredit">{shortCredit(photo)}</span>}
       {change && <span className="changed"><b>Since you looked:</b> {changeLine(change)}</span>}
       <Coverage s={s} />
     </button>
