@@ -703,6 +703,20 @@ h1, h2, h3, p { margin: 0; }
 .readstreak .streak-num svg { color: var(--ok); }
 .wd.part i { background: color-mix(in srgb, var(--ok) 22%, var(--sheet)); color: var(--ink); font-weight: 800; font-size: .85rem; }
 
+/* Story photos (free-licence file photos from Wikimedia Commons), always with their credit */
+.photo-fig { display: flex; flex-direction: column; gap: 6px; margin: 0; }
+.photo-fig img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; background: var(--sea);
+  border: var(--line); border-radius: 14px; }
+.lead .lead-photo { gap: 0; }
+.lead .lead-photo img { border: 0; border-bottom: var(--line); border-radius: 0; }
+.lead .lead-photo figcaption { padding: 6px 16px 0; }
+.page-photo { margin-bottom: 12px; }
+.photocredit { margin: 0; color: var(--ink-2); font-size: .72rem; line-height: 1.35; }
+.photocredit a { color: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 2px; }
+.slip .thumb { flex: none; width: 80px; height: 80px; object-fit: cover; background: var(--sea); border: 2px solid var(--edge); border-radius: 12px; }
+.slip .photocredit { margin-top: -4px; font-size: .68rem; }
+@media (max-width: 359px) { .slip .thumb { width: 64px; height: 64px; } }
+
 @media (prefers-reduced-motion: reduce) {
   .gamebar-in, .gamebar-in .gb-text, .gamebar-in .gb-go { transition: none !important; }
   .spinglobe .pin-in, .spinglobe .pin .halo, .ticket, .tip { animation: none !important; }

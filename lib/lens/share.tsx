@@ -9,13 +9,15 @@
  * Both pictures are drawn from the site's own /news/live.json and /news/more.json, so they always match the app:
  * the headline News Lens wrote, where the coverage splits, and the map of who covered it. No publisher's headline
  * is copied onto a picture. A story that has dropped off the list gets the plain News Lens card.
+ * A story with a photo (a free-licence file photo from Wikimedia Commons, chosen by the pipeline) gets it on both
+ * pictures, with its credit printed on the photo.
  */
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import { LAND } from "@/news-lens/src/land";
 import { canon, cname, countries, keyLine, mainCountry, mix, topicColor } from "@/news-lens/src/lib";
-import type { Story } from "@/news-lens/src/types";
+import type { Photo, Story } from "@/news-lens/src/types";
 
 export const SID = /^s\d{1,9}$/;
 export const TAGLINE = "One story, the whole world's press.";
@@ -260,13 +262,140 @@ function tall(f: Found) {
   );
 }
 
+/* Photos ------------------------------------------------------------------------------------------------------ */
+
+const PHOTO_HOSTS = new Set(["thumb.wikimedia.org", "upload.wikimedia.org"]);
+const PHOTO_UA = "NewsLens/1.0 (https://www.qualiteknik.site/lens; share pictures)";
+
+/** The story's photo as a data URI, or null. Only Wikimedia's own thumbnails, fetched with a User-Agent as
+ *  Wikimedia asks; a photo that is slow or missing just leaves the picture without it. */
+async function photoData(s: Story): Promise<string | null> {
+  let u: URL;
+  try { u = new URL(s.photo?.src || ""); } catch { return null; }
+  if (u.protocol !== "https:" || !PHOTO_HOSTS.has(u.hostname) || !u.pathname.includes("/960px-")) return null;
+  try {
+    const r = await fetch(u, { headers: { "User-Agent": PHOTO_UA }, signal: AbortSignal.timeout(8000), next: { revalidate: 86400 } });
+    if (!r.ok || !(r.headers.get("content-type") || "").startsWith("image/jpeg")) return null;
+    const b = Buffer.from(await r.arrayBuffer());
+    return b.length && b.length < 3_000_000 ? `data:image/jpeg;base64,${b.toString("base64")}` : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The credit printed on the photo: what it shows, who took it, the licence, and where it's from. */
+const credit = (p: Photo) => `File photo of ${p.of} · Photo: ${p.by} · ${p.lic} · Wikimedia Commons, cropped`;
+
+function PhotoBox({ img, p, w, h, size }: { img: string; p: Photo; w: number; h: number; size: number }) {
+  return (
+    <div style={{ display: "flex", position: "relative", width: w, height: h, overflow: "hidden" }}>
+      <img src={img} width={w} height={h} style={{ objectFit: "cover" }} alt="" />
+      <div style={{ display: "flex", position: "absolute", left: 0, bottom: 0, width: w, padding: `${Math.round(size * 0.55)}px ${size}px`, background: "rgba(28,18,89,.84)" }}>
+        <span style={{ fontFamily: "DM Mono", fontWeight: 500, fontSize: size, lineHeight: 1.3, color: "#fff" }}>{credit(p)}</span>
+      </div>
+    </div>
+  );
+}
+
+function MapBox({ s, places, w, edge }: { s: Story; places: Record<string, [number, number]>; w: number; edge: number }) {
+  const h = Math.round((w * 113) / 280);
+  return (
+    <div style={{ display: "flex", flex: "none", border: `${edge}px solid ${INK}`, borderRadius: edge * 5, overflow: "hidden", boxShadow: `${edge * 2}px ${edge * 2}px 0 ${INK}` }}>
+      <img src={svgURI(mapSVG(s, places))} width={w} height={h} alt="" />
+    </div>
+  );
+}
+
+/** card.png with a photo: the photo down the left, the story on the right. */
+function widePhoto(f: Found, img: string) {
+  const { s, flags, places } = f, p = s.photo as Photo;
+  const title = trim(s.title, 100), k = splitLine(s), main = mainCountry(s);
+  return (
+    <div style={{ width: 1200, height: 630, display: "flex", background: MINT, color: INK, fontFamily: "Bricolage" }}>
+      <div style={{ display: "flex", flex: "none", width: 474, height: 630, borderRight: `4px solid ${INK}` }}>
+        <PhotoBox img={img} p={p} w={470} h={630} size={13} />
+      </div>
+      <div style={{ display: "flex", flexDirection: "column", width: 726, height: 630, padding: "34px 40px 30px" }}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+          <Brand size={32} />
+          <Label size={15}>How the world told it</Label>
+        </div>
+        <div style={{ display: "flex", alignItems: "center", marginTop: 22 }}>
+          {s.rank ? <Rank n={s.rank} flag={main ? flags[main] || flags[canon(main)] : undefined} size={50} /> : null}
+          {s.rank ? <span style={{ display: "flex", marginLeft: 12, marginRight: 14 }}><Label size={14} color={INK}>Right now</Label></span> : null}
+          <Topic t={s.topic} size={14} />
+        </div>
+        <div style={{ display: "flex", marginTop: 16, fontFamily: "Newsreader", fontWeight: 700, fontSize: titleSize(title, 46), lineHeight: 1.08, letterSpacing: -0.5 }}>{title}</div>
+        {k ? (
+          <div style={{ display: "flex", flexDirection: "column", marginTop: 14 }}>
+            <Label size={14}>Where they split</Label>
+            <span style={{ display: "flex", marginTop: 4, fontWeight: 800, fontSize: 25, lineHeight: 1.15 }}>{trim(k, 80)}</span>
+          </div>
+        ) : null}
+        <div style={{ display: "flex", alignItems: "flex-end", marginTop: "auto" }}>
+          <MapBox s={s} places={places} w={292} edge={3} />
+          <div style={{ display: "flex", flexDirection: "column", marginLeft: 22, width: 330 }}>
+            <MostFrom s={s} flags={flags} size={16} max={3} />
+            <span style={{ display: "flex", marginTop: 8 }}><Label size={13} color={INK}>{counts(s)}</Label></span>
+            <span style={{ display: "flex", marginTop: 8 }}><Label size={13}>qualiteknik.site/lens</Label></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** post.png with a photo: the photo across the top, the story below it. */
+function tallPhoto(f: Found, img: string) {
+  const { s, flags, places } = f, p = s.photo as Photo;
+  const title = trim(s.title, 110), k = splitLine(s), main = mainCountry(s), m = mix(s.articles);
+  const west = Math.round((100 * m.west) / Math.max(1, m.n));
+  return (
+    <div style={{ width: 1080, height: 1350, display: "flex", flexDirection: "column", background: MINT, color: INK, fontFamily: "Bricolage" }}>
+      <div style={{ display: "flex", position: "relative", flex: "none", width: 1080, height: 475, borderBottom: `5px solid ${INK}` }}>
+        <PhotoBox img={img} p={p} w={1080} h={470} size={18} />
+        <div style={{ display: "flex", position: "absolute", left: 40, top: 34, background: "#fff", border: `4px solid ${INK}`, borderRadius: 18, padding: "8px 16px", boxShadow: `6px 6px 0 ${INK}` }}>
+          <Brand size={40} />
+        </div>
+      </div>
+      <div style={{ display: "flex", flexDirection: "column", flex: 1, padding: "34px 64px 50px" }}>
+        <div style={{ display: "flex", alignItems: "center" }}>
+          {s.rank ? <Rank n={s.rank} flag={main ? flags[main] || flags[canon(main)] : undefined} size={68} /> : null}
+          {s.rank ? <span style={{ display: "flex", marginLeft: 16, marginRight: 20 }}><Label size={19} color={INK}>Right now</Label></span> : null}
+          <Topic t={s.topic} size={19} />
+          <span style={{ display: "flex", marginLeft: "auto" }}><Label size={19}>How the world told it</Label></span>
+        </div>
+        <div style={{ display: "flex", marginTop: 22, fontFamily: "Newsreader", fontWeight: 700, fontSize: titleSize(title, 66), lineHeight: 1.06, letterSpacing: -1 }}>{title}</div>
+        {k ? (
+          <div style={{ display: "flex", flexDirection: "column", marginTop: 26, background: "#fff", border: `4px solid ${INK}`, borderRadius: 22, padding: "18px 26px", boxShadow: `8px 8px 0 ${INK}` }}>
+            <Label size={19}>Where they split</Label>
+            <span style={{ display: "flex", marginTop: 6, fontWeight: 800, fontSize: 36, lineHeight: 1.12 }}>{trim(k, 80)}</span>
+          </div>
+        ) : <div style={{ display: "flex", marginTop: 26 }}><Owners s={s} size={22} width={888} /></div>}
+        <div style={{ display: "flex", alignItems: "flex-start", marginTop: 30 }}>
+          <MapBox s={s} places={places} w={516} edge={4} />
+          <div style={{ display: "flex", flexDirection: "column", marginLeft: 30, width: 400 }}>
+            <MostFrom s={s} flags={flags} size={23} max={4} />
+            <span style={{ display: "flex", marginTop: 12 }}><Label size={18} color={INK}>{`${counts(s)} · ${west}% Western`}</Label></span>
+          </div>
+        </div>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: "auto", background: MARKER, border: `4px solid ${INK}`, borderRadius: 22, padding: "18px 26px" }}>
+          <span style={{ fontWeight: 800, fontSize: 32 }}>See every headline, side by side</span>
+          <Label size={20} color={INK}>qualiteknik.site/lens</Label>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export type CardKind = "card" | "post";
 export const CARD_SIZE: Record<CardKind, [number, number]> = { card: [1200, 630], post: [1080, 1350] };
 
 /** The picture for a story (or the plain News Lens card when the story isn't in the latest update). */
 export async function renderCard(kind: CardKind, f: Found | null): Promise<ImageResponse> {
   const [w, h] = CARD_SIZE[kind];
-  const body = f ? (kind === "card" ? wide(f) : tall(f)) : plainCard(w, h);
+  const img = f?.s.photo ? await photoData(f.s) : null;
+  const body = !f ? plainCard(w, h) : img ? (kind === "card" ? widePhoto(f, img) : tallPhoto(f, img)) : kind === "card" ? wide(f) : tall(f);
   return new ImageResponse(body, {
     width: w, height: h, fonts: await fonts(),
     headers: { "Cache-Control": f ? "public, max-age=600, s-maxage=3600, stale-while-revalidate=86400" : "public, max-age=300, s-maxage=600" },

@@ -17,7 +17,20 @@ export interface Article {
   quote?: string;
 }
 
+/** A free-licence file photo of the story's main place or thing, from Wikimedia Commons (pipeline: photos.py). */
+export interface Photo {
+  src: string;       // 960 px wide (a standard Wikimedia size); the same path with /330px- for small cards
+  w: number;
+  h: number;
+  by: string;        // who took it
+  lic: string;       // "CC BY-SA 4.0", "Public domain", "CC0"…
+  licUrl?: string;
+  page: string;      // the file's page on Wikimedia Commons (author, licence, original)
+  of: string;        // what it shows: the Wikipedia article it illustrates ("Kyiv")
+}
+
 export interface Story {
+  photo?: Photo;               // since 23 Dec 2026, on stories in live.json and more.json
   id: string;
   sid: string;
   title: string;

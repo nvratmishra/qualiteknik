@@ -7,6 +7,7 @@ import type { Story } from "../types";
 import { Genre, Globe, Icon, RankBadge, useEdition, useGame, useInline, useUpdates } from "../ui";
 import { Coverage, CoverageKey } from "../coverage";
 import { FeedCard, planFeed, ReadDots } from "../feed";
+import { PhotoFigure, PhotoThumb, shortCredit } from "../photo";
 
 const EMPTY: Story = { id: "", sid: "", title: "", body: "", articles: [], involved: [], regions: [], outlets: 0 };
 // Opened straight onto a story or a sign-in link: don't put the introduction in the way.
@@ -25,6 +26,8 @@ export function StoryCard({ s, n, onOpen, tag, change }: { s: Story; n: number; 
   const { play } = useLocal();
   const p = pic(s);
   const read = !!play.read[s.sid];
+  const [photoOk, setPhotoOk] = useState(true);
+  const photo = s.photo && photoOk ? s.photo : null;
   return (
     <button type="button" className="slip ranked" onClick={onOpen} data-tip="See how the world told it: who covered it, from where, and where they split"
       style={{ ["--g" as string]: topicColor(s.topic) }}>
@@ -34,12 +37,14 @@ export function StoryCard({ s, n, onOpen, tag, change }: { s: Story; n: number; 
           <span className="slip-tags"><Genre t={s.topic} />{tag && <span className="tag-follow">{tag}</span>}<Fresh s={s} read={read} /></span>
           <span className="hl">{s.title}</span>
         </span>
-        {p.length > 0 && <span className="pic" aria-hidden="true">{p.slice(0, 2).join("")}</span>}
+        {photo ? <PhotoThumb p={photo} onGone={() => setPhotoOk(false)} />
+          : p.length > 0 && <span className="pic" aria-hidden="true">{p.slice(0, 2).join("")}</span>}
       </span>
       <span className="meta">
         {s.articles.length} articles · {s.outlets} news sources · {countries(s).length} countries
         {read && !change && <> · <span className="tick">read</span></>}
       </span>
+      {photo && <span className="photocredit">{shortCredit(photo)}</span>}
       {change && <span className="changed"><b>Since you looked:</b> {changeLine(change)}</span>}
       <Coverage s={s} />
     </button>
@@ -205,7 +210,8 @@ export default function Today() {
 
       {lead && (
         <article className="lead" style={{ ["--acc" as string]: accent(0), ["--g" as string]: topicColor(lead.topic) }}>
-          {pic(lead).length > 0 && <div className="art" aria-hidden="true">{pic(lead).map((x, i) => <span key={i}>{x}</span>)}</div>}
+          {lead.photo ? <PhotoFigure p={lead.photo} className="lead-photo" />
+            : pic(lead).length > 0 && <div className="art" aria-hidden="true">{pic(lead).map((x, i) => <span key={i}>{x}</span>)}</div>}
           <div className="lead-in">
             <div className="lead-top">
               <RankBadge n={rankOf(e, lead)} c={mainCountry(lead)} big />

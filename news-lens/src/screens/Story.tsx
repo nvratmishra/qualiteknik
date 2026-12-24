@@ -7,6 +7,7 @@ import { Flag, Genre, Icon, RankBadge, SourceLine, TopBar, useEdition, useGame, 
 import { CoverageMap } from "../coverage";
 import { ReadDots } from "../feed";
 import { ShareSheet } from "../share";
+import { PhotoFigure } from "../photo";
 
 function Timeline({ s }: { s: Story }) {
   const dated = s.articles.map((a) => ({ a, t: Date.parse(a.published || "") })).filter((x) => !isNaN(x.t)).sort((x, y) => x.t - y.t);
@@ -121,6 +122,7 @@ export default function StoryScreen({ sid }: { sid: string }) {
         {hit !== null && (
           <p className="streakhit" role="status"><ReadDots n={3} /><span><b>3 stories today.</b> Your reading streak: {hit} {hit === 1 ? "day" : "days"}.</span></p>
         )}
+        {s.photo && <PhotoFigure p={s.photo} className="page-photo" />}
         {(s.rank || s.topic) && <div className="story-tags">{s.rank && <RankBadge n={s.rank} c={mainCountry(s)} />}<Genre t={s.topic} big /></div>}
         <h1 className="hl">{s.title}</h1>
         <p className="meta">{s.articles.length} articles · {s.outlets} news sources · {countries(s).length} countries</p>
