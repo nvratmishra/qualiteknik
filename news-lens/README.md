@@ -30,12 +30,12 @@ Since 23 Dec 2026:
   calendar; kept on the phone, `readDays` in `src/store.ts`). It shows on the front page, the Me tab
   and in the list; the phone sends it with its alert settings, and the 8 AM alert mentions a streak
   that's still going.
-- **Photos.** Most stories have a file photo of the place or thing they're about: free-licence photos
-  from Wikimedia Commons (public domain, CC0, CC BY or CC BY-SA; never people), picked by the pipeline
-  (`photos.py`, with one AI-named Wikipedia article per story) and shown with their credit everywhere
-  they appear: the list cards, the lead story, the story page and the share pictures (`src/photo.tsx`).
-  Stories about people killed or hurt only get a photo of the place. One photo per story; a photo two
-  stories would share stays with the higher-ranked one.
+- **Photos.** Every story has a file photo of the place or thing it's about: free-licence photos from
+  Wikimedia Commons (public domain, CC0, CC BY or CC BY-SA; never people), picked by the pipeline
+  (`photos.py`: two AI-named Wikipedia articles per story, then the story's country and its capital) and
+  shown big, with their credit, everywhere they appear: the list cards, the lead story, the story page
+  and the share pictures (`src/photo.tsx`). Stories about people killed or hurt only get a photo of a
+  place. Stories about the same place get different photos; a repeat only when nothing else fits.
 - **Share cards.** Every story has a short link, `/n/<sid>`, that opens it in the app and shows a
   preview card in chats, and two pictures drawn by the site from the latest update:
   `/n/<sid>/card.png` (1200 x 630, the link preview) and `/n/<sid>/post.png` (1080 x 1350, to post
