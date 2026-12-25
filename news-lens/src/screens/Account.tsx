@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { addFriend, inviteLink, leaderboard, refreshStats, removeFriend, saveName, signOut, spendFreeze, useAccount, type Board } from "../supa";
-import { localStreak, READ_GOAL, reading, setMotion, useLocal, type Motion } from "../store";
+import { localStreak, READ_GOAL, reading, setMotion, setTheme, useLocal, type Motion, type Theme } from "../store";
 import { styleFor, useNav } from "../nav";
 import { Ed, Icon, initials, shareOrCopy, TopBar, useEdition } from "../ui";
 
@@ -98,6 +98,15 @@ export function Me() {
           <button type="button" className="rowlink" onClick={() => nav.push({ name: "mix" })}><span><b>My reading mix</b><small>Whose press you've been reading</small></span><Icon name="chev" /></button>
           <button type="button" className="rowlink" onClick={() => nav.push(stats?.member ? { name: "member" } : { name: "paywall" })}><span><b>{stats?.member ? "Member desk" : "Become a member"}</b><small>{stats?.member ? "Archive, streak freezes, weekly report" : "Archive, streak freezes, weekly blind-spot report"}</small></span><Icon name="chev" /></button>
         </nav>
+
+        <section className="card settings">
+          <p className="label">Light or dark</p>
+          <div className="seg" role="group" aria-label="Theme">
+            {(["system", "light", "dark"] as Theme[]).map((th) => (
+              <button key={th} type="button" aria-pressed={(app.theme || "system") === th} onClick={() => setTheme(th)}>{th === "system" ? "Match my phone" : th === "light" ? "Light" : "Dark"}</button>))}
+          </div>
+          <p className="fine">{(app.theme || "system") === "system" ? "Follows your phone's setting, and switches when your phone does." : app.theme === "dark" ? "Dark, whatever your phone is set to." : "Light, whatever your phone is set to."}</p>
+        </section>
 
         <section className="card settings">
           <p className="label">How screens move</p>

@@ -229,6 +229,12 @@ export const TOPIC_COLORS: Record<string, string> = {
   Climate: "#237032", Disasters: "#a61e4d", "Crime & justice": "#343a40", Sport: "#9c4f00", Culture: "#862e9c",
 };
 export const topicColor = (t?: string) => (t && TOPIC_COLORS[t]) || "#4a4370";
+const TOPIC_SLUG: Record<string, string> = {
+  Conflict: "conflict", Politics: "politics", Business: "business", Tech: "tech", Science: "science", Health: "health",
+  Climate: "climate", Disasters: "disasters", "Crime & justice": "crime", Sport: "sport", Culture: "culture",
+};
+/** A topic's colour in the app: a CSS variable, so the dark theme can brighten it (styles.css, --t-*). */
+export const topicVar = (t?: string) => (t && TOPIC_SLUG[t] ? `var(--t-${TOPIC_SLUG[t]}, ${TOPIC_COLORS[t]})` : "var(--t-none, #4a4370)");
 /** How many stories the front page shows (the rest of the update is kept for alerts and links). */
 export const NEWS_LIMIT = 10;
 /** The country a story is most about: the first party involved, or else the country that covered it most. */

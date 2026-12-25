@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ago, ageInDays, accent, changeLine, countries, dayLabel, forYou, isDone, isNew, isUpdated, keyLine, mainCountry, NEWS_LIMIT, pic, storyMatches, topicColor, total, type Change } from "../lib";
+import { ago, ageInDays, accent, changeLine, countries, dayLabel, forYou, isDone, isNew, isUpdated, keyLine, mainCountry, NEWS_LIMIT, pic, storyMatches, topicVar, total, type Change } from "../lib";
 import { gameFor, localStreak, READ_GOAL, reading, setOrder, useLocal } from "../store";
 import { useAccount } from "../supa";
 import { useNav } from "../nav";
@@ -30,7 +30,7 @@ export function StoryCard({ s, n, onOpen, tag, change }: { s: Story; n: number; 
   const photo = s.photo && photoOk ? s.photo : null;
   return (
     <button type="button" className="slip ranked" onClick={onOpen} data-tip="See how the world told it: who covered it, from where, and where they split"
-      style={{ ["--g" as string]: topicColor(s.topic) }}>
+      style={{ ["--g" as string]: topicVar(s.topic) }}>
       {photo && <CardPhoto p={photo} onGone={() => setPhotoOk(false)} />}
       <span className="slip-top">
         <RankBadge n={n} c={mainCountry(s)} />
@@ -201,14 +201,14 @@ export default function Today() {
           <button type="button" className="cat" aria-pressed={!cat} onClick={() => setCat("")} data-tip="Show every story">All <small>{known.length}</small></button>
           {cats.map((t) => {
             const k = counts[t];
-            return <button key={t} type="button" className="cat" aria-pressed={cat === t} style={{ ["--g" as string]: topicColor(t) }}
+            return <button key={t} type="button" className="cat" aria-pressed={cat === t} style={{ ["--g" as string]: topicVar(t) }}
               onClick={() => setCat(cat === t ? "" : t)} data-tip={`Show only ${t} stories`}><i aria-hidden="true" />{t} <small>{k}</small></button>;
           })}
         </div>
       )}
 
       {lead && (
-        <article className="lead" style={{ ["--acc" as string]: accent(0), ["--g" as string]: topicColor(lead.topic) }}>
+        <article className="lead" style={{ ["--acc" as string]: accent(0), ["--g" as string]: topicVar(lead.topic) }}>
           {lead.photo ? <PhotoFigure p={lead.photo} className="lead-photo" />
             : pic(lead).length > 0 && <div className="art" aria-hidden="true">{pic(lead).map((x, i) => <span key={i}>{x}</span>)}</div>}
           <div className="lead-in">

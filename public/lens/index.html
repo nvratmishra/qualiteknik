@@ -4,6 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#B9F2E4">
+<script>
+  /* light or dark before anything shows (the Me tab's setting, else the phone's); src/store.ts keeps it up to date */
+  try {
+    var th = (JSON.parse(localStorage.getItem("newslens-app") || "{}").theme) || "system";
+    var dark = th === "dark" || (th === "system" && window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches);
+    document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+    if (dark) document.querySelector('meta[name="theme-color"]').setAttribute("content", "#0F0C2A");
+  } catch (e) {}
+</script>
 <meta name="description" content="One story, the whole world's press. See how outlets around the world told today's news, then guess who wrote the headline in Spin the Globe.">
 <title>News Lens</title>
 <link rel="manifest" href="/lens/manifest.webmanifest">
@@ -19,10 +28,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=DM+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..700&display=swap">
-  <script type="module" crossorigin src="/lens/assets/index-CegNBxAQ.js"></script>
+  <script type="module" crossorigin src="/lens/assets/index-DklgCwGO.js"></script>
   <link rel="modulepreload" crossorigin href="/lens/assets/react-xESKVwWO.js">
   <link rel="modulepreload" crossorigin href="/lens/assets/supabase-CL0G-a3I.js">
-  <link rel="stylesheet" crossorigin href="/lens/assets/index-Cuio2X6l.css">
+  <link rel="stylesheet" crossorigin href="/lens/assets/index-FigEv1ox.css">
 </head>
 <body>
 <div id="root"></div>

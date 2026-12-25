@@ -1,7 +1,10 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App";
+import { applyTheme } from "./store";
 import "./styles.css";
+
+applyTheme();   // light or dark, as set on the Me tab (index.html already did this before the app loaded)
 
 /* Came back from a sign-in email?
    - ?code=… with no sign-in started in this browser: the link opened in another app or browser (an email app's

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { briefText, cname, dayLabel, followables, isTopicFollow, keyLine, storyMatches, TOPICS, topicColor, topicFollow } from "../lib";
+import { briefText, cname, dayLabel, followables, isTopicFollow, keyLine, storyMatches, TOPICS, topicVar, topicFollow } from "../lib";
 import { setAlerts, setBrief, setPushOn, toggleFollow, useLocal } from "../store";
 import { disablePush, enablePush, isIOS, isStandalone, joinBrief, pushSupported, useAccount, useSyncPrefs } from "../supa";
 import { useNav } from "../nav";
@@ -35,7 +35,7 @@ export default function Following() {
   const chip = (place: string, label: string) => {
     const on = app.follows.includes(place), topic = isTopicFollow(place);
     return <button key={place} type="button" className={`chip big${topic ? " topicchip" : ""}`} aria-pressed={on} onClick={() => toggleFollow(place)}
-      style={topic ? { ["--g" as string]: topicColor(label) } : undefined}
+      style={topic ? { ["--g" as string]: topicVar(label) } : undefined}
       data-tip={on ? `Stop following ${label}` : `Follow ${label}: its stories move up your front page, and big updates can send you an alert`}>
       {e.flags[place] ? <Flag c={place} /> : null}{on ? <Icon name="check" size={15} /> : <Icon name="plus" size={15} />}{label}</button>;
   };

@@ -10,6 +10,7 @@ const PLAY_KEY = "newslens-play";
 const APP_KEY = "newslens-app";
 
 export type Motion = "auto" | "ios" | "material";
+export type Theme = "system" | "light" | "dark";
 export interface AlertPrefs { split: boolean; reminder: boolean; breaking: boolean }
 
 interface PlayData {
@@ -20,6 +21,7 @@ interface PlayData {
 }
 interface AppData {
   motion: Motion;
+  theme: Theme;                        // light or dark, or as the phone is set (since 25 Dec 2026)
   follows: string[];
   alerts: AlertPrefs;
   pushOn: boolean;
@@ -50,7 +52,7 @@ function writeJSON(key: string, value: unknown) {
 
 let play: PlayData = readJSON<PlayData>(PLAY_KEY, { games: {}, streak: { last: "", n: 0 }, read: {} });
 let app: AppData = readJSON<AppData>(APP_KEY, {
-  motion: "auto", follows: [], alerts: { split: true, reminder: true, breaking: true }, pushOn: false,
+  motion: "auto", theme: "system", follows: [], alerts: { split: true, reminder: true, breaking: true }, pushOn: false,
   brief: null, waitlisted: "", synced: {}, finished: {}, seenWelcome: false, order: "foryou", alertsV: 2,
   readDays: {}, readDaysV: 0, quick: {},
 });
@@ -223,6 +225,17 @@ export function answerQuick(key: string, pick: string, right: boolean) {
 /* App settings ----------------------------------------------------------------------------------- */
 
 export function setMotion(m: Motion) { app.motion = m; saveApp(); }
+export function setTheme(th: Theme) { app.theme = th; saveApp(); applyTheme(th); }
+
+/** Light or dark on the page: <html data-theme>, and the phone's status bar colour. index.html does the same before
+ *  the app loads, so the page never flashes the other theme. */
+const darkQuery = typeof matchMedia === "function" ? matchMedia("(prefers-color-scheme: dark)") : null;
+export function applyTheme(th: Theme = app.theme || "system") {
+  const dark = th === "dark" || (th === "system" && !!darkQuery?.matches);
+  document.documentElement.dataset.theme = dark ? "dark" : "light";
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#0F0C2A" : "#B9F2E4");
+}
+darkQuery?.addEventListener?.("change", () => { if ((app.theme || "system") === "system") applyTheme("system"); });
 export function setFollows(f: string[]) { app.follows = f; saveApp(); }
 export function toggleFollow(place: string) {
   app.follows = app.follows.includes(place) ? app.follows.filter((x) => x !== place) : [...app.follows, place];

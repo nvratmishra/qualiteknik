@@ -1,6 +1,6 @@
 import { createContext, Fragment, useContext, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Article, Edition, Live, Round, Story } from "./types";
-import { canon, cname, countries, kind, mix, pct, safeUrl, SANCTION_NOTE, SHORT, topicColor } from "./lib";
+import { canon, cname, countries, kind, mix, pct, safeUrl, SANCTION_NOTE, SHORT, topicVar } from "./lib";
 import { useNav } from "./nav";
 
 /* The edition everyone is reading (today's, or one from the archive) ------------------------------------ */
@@ -97,7 +97,7 @@ export function RankBadge({ n, c, big }: { n: number; c?: string | null; big?: b
 /** The story's genre, in its own colour. */
 export function Genre({ t, big }: { t?: string; big?: boolean }) {
   if (!t) return null;
-  return <span className={`genre${big ? " big" : ""}`} style={{ ["--g" as string]: topicColor(t) }}>{t}</span>;
+  return <span className={`genre${big ? " big" : ""}`} style={{ ["--g" as string]: topicVar(t) }}>{t}</span>;
 }
 
 /* The spinning globe of Spin the Globe. The world map is a flat strip that slides behind a round window with
