@@ -18,7 +18,7 @@ export const SIDE = [
   { k: "centre", name: "Centre", color: "var(--l-centre)" },
   { k: "right", name: "Right", color: "var(--l-right)" },
 ];
-const WEST_NOTE = "North America, UK & Ireland, Western Europe";
+const WEST_NOTE = "North America, UK & Ireland, Western Europe, Australia & New Zealand";
 
 /** Why a story is a blind spot, with the numbers behind it. */
 export function blindspotWhy(s: Story): { label: string; why: string } | null {

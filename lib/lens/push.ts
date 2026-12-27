@@ -19,7 +19,9 @@ const NAME: Record<string, string> = { US: "United States", UK: "United Kingdom"
 const CODE: Record<string, string> = Object.fromEntries(Object.entries(NAME).map(([k, v]) => [v, k]));
 const canon = (c: string) => CODE[c] || c;
 const cname = (c: string) => NAME[c] || c;
-const REGIONS = ["East Asia", "Middle East", "North America", "Russia and Eastern Europe", "South Asia", "UK and Ireland", "Western Europe"];
+// same list as REGION_ORDER in news-lens/src/lib.ts
+const REGIONS = ["East Asia", "Middle East", "North America", "Russia and Eastern Europe", "South Asia", "UK and Ireland", "Western Europe",
+  "Latin America", "Africa", "Southeast Asia", "Oceania", "Central Asia"];
 export function storyMatches(s: Story, follows: string[]): string | null {
   for (const f of follows) {
     if (f.startsWith("topic:")) {

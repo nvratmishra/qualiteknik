@@ -15,6 +15,8 @@ export interface Article {
   parent_kind?: string;
   withheld?: boolean;         // sanctioned outlet: headline not shown or not linked
   quote?: string;
+  note?: string;              // why it is withheld, shown beside the quote (pipeline: withheld.py)
+  listed?: boolean;           // run by a listed group: story comparison list only (no game, feed cards or share pictures)
 }
 
 /** A free-licence file photo of the story's main place or thing, from Wikimedia Commons (pipeline: photos.py). */

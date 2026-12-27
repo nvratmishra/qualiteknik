@@ -10,7 +10,9 @@ export const SHORT: Record<string, string> = {
   "New York Post": "NY Post", "New York Times": "NY Times", "Washington Post": "Wash. Post", "Washington Examiner": "Wash. Examiner",
   "Wall Street Journal": "WSJ", "Hindustan Times": "Hindustan Times", "Financial Times": "FT",
 };
-export const REGION_ORDER = ["East Asia", "Middle East", "North America", "Russia and Eastern Europe", "South Asia", "UK and Ireland", "Western Europe"];
+/** New regions (27 Dec 2026) are added at the end so the others keep their colours (--r1 to --r12 in styles.css). */
+export const REGION_ORDER = ["East Asia", "Middle East", "North America", "Russia and Eastern Europe", "South Asia", "UK and Ireland", "Western Europe",
+  "Latin America", "Africa", "Southeast Asia", "Oceania", "Central Asia"];
 export const SECTION: Record<string, string> = {
   "what happened": "The gist", "where coverage splits": "Where they disagree", "loaded words": "Same thing, different words",
   "mentioned by some, not others": "Only some mentioned",
@@ -85,7 +87,7 @@ export function groupsFor(s: Story, L: Lens): Group[] {
 
 /* Coverage counts ----------------------------------------------------------------------------- */
 
-const WEST = new Set(["North America", "UK and Ireland", "Western Europe"]);
+const WEST = new Set(["North America", "UK and Ireland", "Western Europe", "Oceania"]);  // Oceania: Australia and New Zealand
 export const sideOf = (l: string) => (/left/.test(l || "") ? "left" : /right/.test(l || "") ? "right" : l === "centre" ? "centre" : "");
 
 export function mix(arts: Article[]) {
@@ -121,10 +123,13 @@ export function countries(s: Story): [string, number][] {
 /** The comparison's first point about where coverage splits, for the front page. */
 export function keyLine(s: Story): string {
   let sec = "", first = "";
+  // a line citing an outlet run by a listed group stays on the story page only (never in share pictures or previews)
+  const quiet = (l: string) => [...l.matchAll(/\[([\d,\s-]+)\]/g)].flatMap((m) => m[1].match(/\d+/g) || [])
+    .some((n) => s.articles[Number(n) - 1]?.listed);
   for (const raw of (s.body || "").split("\n")) {
     const l = raw.trim();
     if (l.startsWith("## ")) { sec = l.slice(3).toLowerCase(); continue; }
-    if (!l.startsWith("- ")) continue;
+    if (!l.startsWith("- ") || quiet(l)) continue;
     if (/disagree|differ|split|framing|words/.test(sec)) { first = l.slice(2); break; }
     if (!first && !/check/.test(sec)) first = l.slice(2);
   }

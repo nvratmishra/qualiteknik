@@ -317,7 +317,7 @@ function nums(group: string) {
 
 export function SourceLine({ a }: { a: Article }) {
   const url = safeUrl(a.link);
-  if (a.withheld && a.quote) return <span>{a.quote} <span className="withheld">{SANCTION_NOTE}</span></span>;
+  if (a.withheld && a.quote) return <span>{a.quote} <span className="withheld">{a.note || SANCTION_NOTE}</span></span>;
   if (a.withheld) return <span className="withheld">Headline left out of this shared page (EU sanctions on {a.outlet}).</span>;
   return url ? <a href={url} target="_blank" rel="noopener">{a.title}</a> : <span>{a.title}</span>;
 }
