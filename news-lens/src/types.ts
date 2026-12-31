@@ -17,6 +17,8 @@ export interface Article {
   quote?: string;
   note?: string;              // why it is withheld, shown beside the quote (pipeline: withheld.py)
   listed?: boolean;           // run by a listed group: story comparison list only (no game, feed cards or share pictures)
+  original?: string;          // the headline in its own language when `title` is an English translation (translate.py)
+  lang?: string;              // that language, as an ISO 639-1 code ("es", "zh"...)
 }
 
 /** A free-licence file photo of the story's main place or thing, from Wikimedia Commons (pipeline: photos.py). */

@@ -121,6 +121,19 @@ export function countries(s: Story): [string, number][] {
 }
 
 /** The comparison's first point about where coverage splits, for the front page. */
+const LANG_FALLBACK: Record<string, string> = { es: "Spanish", fr: "French", pt: "Portuguese", hu: "Hungarian", zh: "Chinese",
+  sr: "Serbian", ar: "Arabic", am: "Amharic", om: "Oromo", ko: "Korean", ku: "Kurdish", hi: "Hindi", fa: "Persian", ru: "Russian" };
+/** "Spanish" for "es": the language a translated headline was written in (the pipeline's translate.py). */
+export function langName(code?: string): string {
+  const c = (code || "").toLowerCase();
+  if (!c) return "another language";
+  try {
+    const n = new Intl.DisplayNames(["en"], { type: "language" }).of(c);
+    if (n && n.toLowerCase() !== c) return n;
+  } catch { /* an old browser or an unusual code */ }
+  return LANG_FALLBACK[c] || "another language";
+}
+
 export function keyLine(s: Story): string {
   let sec = "", first = "";
   // a line citing an outlet run by a listed group stays on the story page only (never in share pictures or previews)

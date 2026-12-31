@@ -1,6 +1,6 @@
 import { createContext, Fragment, useContext, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Article, Edition, Live, Round, Story } from "./types";
-import { canon, cname, countries, kind, mix, pct, safeUrl, SANCTION_NOTE, SHORT, topicVar } from "./lib";
+import { canon, cname, countries, kind, mix, pct, safeUrl, SANCTION_NOTE, SHORT, topicVar, langName } from "./lib";
 import { useNav } from "./nav";
 
 /* The edition everyone is reading (today's, or one from the archive) ------------------------------------ */
@@ -315,11 +315,19 @@ function nums(group: string) {
   return out;
 }
 
+/** Under a translated headline: the language, and the outlet's own words quoted (owner's request, 28 Dec 2026). */
+function Original({ a }: { a: Article }) {
+  if (!a.original) return null;
+  return (
+    <span className="trans">Translated from {langName(a.lang)}. Original: <q lang={a.lang || undefined} dir="auto">{a.original}</q></span>
+  );
+}
+
 export function SourceLine({ a }: { a: Article }) {
   const url = safeUrl(a.link);
-  if (a.withheld && a.quote) return <span>{a.quote} <span className="withheld">{a.note || SANCTION_NOTE}</span></span>;
+  if (a.withheld && a.quote) return <span>{a.quote} <Original a={a} /><span className="withheld">{a.note || SANCTION_NOTE}</span></span>;
   if (a.withheld) return <span className="withheld">Headline left out of this shared page (EU sanctions on {a.outlet}).</span>;
-  return url ? <a href={url} target="_blank" rel="noopener">{a.title}</a> : <span>{a.title}</span>;
+  return <>{url ? <a href={url} target="_blank" rel="noopener">{a.title}</a> : <span>{a.title}</span>}<Original a={a} /></>;
 }
 
 export function WhoWrote({ s, list }: { s: Story; list: number[] }) {

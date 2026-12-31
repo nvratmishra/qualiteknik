@@ -29,8 +29,9 @@ export interface Quick { key: string; s: Story; a: Article; answer: string; opti
 /** A headline from one of the story's news sources, and three countries that covered the story (one wrote it). */
 export function quickFor(s: Story, flags: Record<string, string>): Quick | null {
   if (isSober(s)) return null;
-  // Real headlines only (no sanctioned outlets), from countries we can show a flag for.
-  const usable = s.articles.map((a, i) => ({ a, i })).filter(({ a }) => a.title && !a.withheld && flags[a.country]);
+  // Real headlines only (no sanctioned outlets, no translations: the question is about the outlet's own words),
+  // from countries we can show a flag for.
+  const usable = s.articles.map((a, i) => ({ a, i })).filter(({ a }) => a.title && !a.withheld && !a.original && flags[a.country]);
   const byCountry = new Map<string, number>();
   usable.forEach(({ a }) => byCountry.set(a.country, (byCountry.get(a.country) || 0) + 1));
   if (byCountry.size < 3) return null;

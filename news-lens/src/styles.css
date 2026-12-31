@@ -287,6 +287,8 @@ h1, h2, h3, p { margin: 0; }
 .src a { color: var(--ink); text-decoration-color: var(--blue); text-underline-offset: 3px; font-family: var(--serif); font-size: 1.02rem; }
 .ownedby { font-size: .78rem; color: var(--ink-2); }
 .withheld { display: block; font-size: .8rem; color: var(--bad); font-weight: 600; }
+.trans { display: block; font-size: .8rem; color: var(--ink-2); margin-top: 2px; }
+.trans q { font-style: italic; }
 .end { margin-top: 8px; }
 
 /* Bottom sheet --------------------------------------------------------------------------------------------- */
